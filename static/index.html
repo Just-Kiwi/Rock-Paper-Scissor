@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scissors Paper Stone vs AI</title>
+<style>
+  :root { --bg:#F6F7F4; --ink:#17233B; --muted:#4A5568; --accent:#0B6E69; --card:#FDFDFB; --line:#D5DBD6; --soft:#DCEFEB; --dark:#17233B; --warn:#9A3412; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; line-height:1.45; }
+  header, main { max-width:1000px; margin:0 auto; padding:0 24px; }
+  header { padding-top:20px; }
+  h1 { margin:0; font-size:28px; }
+  header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap:20px; padding-top:16px; padding-bottom:40px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { margin:0 0 8px; font-size:18px; }
+  .small { color:var(--muted); font-size:15px; margin:4px 0; }
+  button, select { font:inherit; }
+  .modes { display:flex; gap:8px; margin-bottom:12px; }
+  .mode { padding:8px 14px; border-radius:999px; border:2px solid var(--line); background:#fff; color:var(--ink); }
+  .mode.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .mode:disabled { opacity:.55; }
+  .choices { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin:12px 0; }
+  .choice { background:var(--dark); color:#F6F7F4; border:0; border-radius:16px; padding:22px 8px; cursor:pointer; font-size:20px; font-weight:600; }
+  .choice span { display:block; font-size:44px; margin-bottom:6px; }
+  .choice:hover:not(:disabled) { background:var(--accent); }
+  .choice:focus-visible, .mode:focus-visible, .secondary:focus-visible { outline:3px solid #6FD6CB; outline-offset:2px; }
+  .choice:disabled { opacity:.6; cursor:wait; }
+  .secondary { background:var(--soft); color:var(--ink); border:0; border-radius:10px; padding:8px 14px; cursor:pointer; }
+  #result { font-size:26px; font-weight:700; margin:6px 0 2px; min-height:1.4em; }
+  #expect { color:var(--muted); margin:2px 0; min-height:1.4em; }
+  #score { font-size:18px; font-weight:600; margin:8px 0 0; }
+  #message { color:var(--warn); min-height:1.4em; margin:4px 0 0; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); }
+  .bar-row { display:grid; grid-template-columns: 90px 1fr 32px; align-items:center; gap:8px; margin:6px 0; font-size:15px; }
+  .bar-track { background:var(--soft); border-radius:6px; height:14px; overflow:hidden; }
+  .bar-fill { background:var(--accent); height:100%; width:0; }
+  details { margin-top:8px; }
+  label { font-size:15px; }
+  select { padding:6px 8px; border:2px solid var(--line); border-radius:10px; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Scissors Paper Stone vs AI</h1>
+  <p>The AI learns your habits as you play. It chooses its move before you choose yours.</p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <div class="modes" role="group" aria-label="Input mode">
+        <button class="mode active" id="modeButtons" aria-pressed="true">Buttons</button>
+        <button class="mode" id="modeCamera" disabled title="Coming soon">Camera (coming soon)</button>
+      </div>
+      <div class="choices" role="group" aria-label="Choose your move">
+        <button class="choice" data-move="rock"><span aria-hidden="true">✊</span>Rock (R)</button>
+        <button class="choice" data-move="paper"><span aria-hidden="true">✋</span>Paper (P)</button>
+        <button class="choice" data-move="scissors"><span aria-hidden="true">✌️</span>Scissors (S)</button>
+      </div>
+      <div aria-live="polite">
+        <p id="result">Pick your move.</p>
+        <p id="expect"></p>
+        <p id="score"></p>
+      </div>
+      <p id="message" role="alert"></p>
+      <div class="row">
+        <button class="secondary" id="newPlayer">New player</button>
+      </div>
+      <details>
+        <summary class="small">Developer options</summary>
+        <p class="small"><label>AI brain
+          <select id="aiKind"></select></label></p>
+        <p class="small">Session <code id="sid">-</code> · <a href="/docs" target="_blank" rel="noopener">API docs</a> · <a href="/api/export.csv">Download all rounds (CSV)</a></p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Your habits</h2>
+      <div id="habits"></div>
+    </div>
+    <div class="card">
+      <h2>Recent rounds</h2>
+      <table>
+        <thead><tr><th>#</th><th>You</th><th>AI</th><th>Result</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>All players so far</h2>
+      <p class="small" id="global">-</p>
+    </div>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

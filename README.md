@@ -1,0 +1,104 @@
+# Scissors-Paper-Stone vs AI: backend and buttons website
+
+An AI that learns your habits while you play. Version 0.1 covers the **backend**, a **terminal client** and a **website with buttons**.
+The **camera mode comes next** and will plug into the same backend.
+
+## Run it
+
+You need Python 3.10 or newer.
+
+```
+python -m venv .venv
+.venv\Scripts\activate          (Windows)      source .venv/bin/activate   (Mac/Linux)
+pip install -r requirements-dev.txt
+python run.py
+```
+
+Open **http://localhost:8000**. Press the buttons, or the keys **R**, **P**, **S**.
+Interactive API page (you can try every call without the terminal): **http://localhost:8000/docs**
+
+Rounds are saved in `data/rps.db` (SQLite). Stop with Ctrl+C. Delete the `data` folder to start with a clean database.
+
+## Play from the terminal
+
+Keep the server running in one terminal and open a second one:
+
+```
+python cli.py play                      # interactive: type r, p or s, q to quit
+python cli.py new                       # start a session and print its id
+python cli.py move rock --session ID    # play one round (r, p, s also work)
+python cli.py stats                     # totals for all players
+```
+
+The same with curl (Mac/Linux/Git Bash):
+
+```
+curl -X POST localhost:8000/api/sessions -H "Content-Type: application/json" -d '{"ai_kind":"ensemble"}'
+curl -X POST localhost:8000/api/sessions/ID/moves -H "Content-Type: application/json" -d '{"move":"rock"}'
+curl localhost:8000/api/stats
+curl localhost:8000/api/export.csv
+```
+
+In Windows PowerShell, use `python cli.py ...` or the `/docs` page instead of curl.
+
+## Check that it works
+
+```
+python -m pytest
+```
+
+The 25 tests cover the game rules, the AI learning a pattern, being unable to beat a random player, input validation, the database, restarting the server without losing the AI's learning, and the "AI commits first" rule.
+
+## API
+
+| Call | What it does |
+|---|---|
+| `POST /api/sessions` | New player. Body `{"ai_kind": "ensemble"}` (optional). Returns `session_id`. |
+| `POST /api/sessions/{id}/moves` | Play a round. Body `{"move": "rock", "source": "button"}`. `source` is `button`, `camera` or `terminal`. |
+| `GET /api/sessions/{id}` | Score, habit counts and recent rounds for one player |
+| `GET /api/stats` | Totals for all players: rounds, win rates, move and first-move counts |
+| `GET /api/export.csv` | Every logged round, for analysis in Colab |
+| `GET /api/ai-kinds` | Available AI brains |
+| `GET /health` | `{"status": "ok"}` |
+
+Each reply to a move also contains what the AI expected, its confidence, the three probabilities, and which strategy it trusted.
+
+## How it is built
+
+```
+rps/ai.py     rules, predictors and the ensemble (no web code, so Colab can import it too)
+rps/db.py     SQLite storage and statistics
+rps/game.py   sessions, the AI's state per player, logging
+rps/main.py   web API and the website
+static/       the buttons page
+cli.py        terminal client
+tests/        automated tests
+```
+
+**Fair play:** after every round the server picks the AI's move for the next round. That move is never sent to the page, and the page's move cannot change it. A test checks this.
+
+**Restarts:** the AI's learning is rebuilt from the saved rounds, so a restarted server continues where it stopped.
+
+**Data stored:** a random session id, the moves, the AI's prediction and a timestamp. No names, pictures or video.
+
+## Next: camera mode
+
+The camera page will read the hand sign in the browser (the hand-sign prototype) and send the locked sign to the same call:
+
+```
+POST /api/sessions/{id}/moves   {"move": "paper", "source": "camera"}
+```
+
+So the backend, database and dashboard stay as they are. Only a new input page is needed.
+
+## Docker (not tested yet)
+
+```
+docker compose up --build
+```
+
+Then open http://localhost:8000. Please try this on the borrowed laptop early. If Docker is not allowed there, `python run.py` works without it.
+
+## Using the AI in Colab
+
+Upload the `rps` folder to Colab and use `from rps.ai import make_ai, ai_choose, result`. Use `/api/export.csv` to analyse the rounds you collected.
