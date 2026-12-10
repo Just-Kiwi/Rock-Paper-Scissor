@@ -1,7 +1,6 @@
-# Scissors-Paper-Stone vs AI: backend and buttons website
+# Scissors-Paper-Stone vs AI: backend, buttons website, and camera mode
 
-An AI that learns your habits while you play. Version 0.1 covers the **backend**, a **terminal client** and a **website with buttons**.
-The **camera mode comes next** and will plug into the same backend.
+An AI that learns your habits while you play. The app includes a **backend API**, a **terminal client**, a **button/keyboard website**, and a **camera mode** (browser hand-sign recognition).
 
 ## Run it
 
@@ -14,7 +13,10 @@ pip install -r requirements-dev.txt
 python run.py
 ```
 
-Open **http://localhost:8000**. Press the buttons, or the keys **R**, **P**, **S**.
+Open **http://localhost:8000**.
+- **Buttons mode:** click the buttons, or press keys **1** (rock), **2** (paper), **3** (scissors).
+- **Camera mode:** click **Camera**, then **Start camera**, allow camera permission, show ✊/✋/✌️, and press **Lock & play** (the detected sign is submitted as `source: "camera"`).
+
 Interactive API page (you can try every call without the terminal): **http://localhost:8000/docs**
 
 Rounds are saved in `data/rps.db` (SQLite). Stop with Ctrl+C. Delete the `data` folder to start with a clean database.
@@ -24,9 +26,9 @@ Rounds are saved in `data/rps.db` (SQLite). Stop with Ctrl+C. Delete the `data` 
 Keep the server running in one terminal and open a second one:
 
 ```
-python cli.py play                      # interactive: type r, p or s, q to quit
+python cli.py play                      # interactive: type 1, 2 or 3, q to quit
 python cli.py new                       # start a session and print its id
-python cli.py move rock --session ID    # play one round (r, p, s also work)
+python cli.py move rock --session ID    # play one round (1, 2, 3 also work)
 python cli.py stats                     # totals for all players
 ```
 
@@ -81,15 +83,24 @@ tests/        automated tests
 
 **Data stored:** a random session id, the moves, the AI's prediction and a timestamp. No names, pictures or video.
 
-## Next: camera mode
+## Camera mode (browser hand-sign recognition)
 
-The camera page will read the hand sign in the browser (the hand-sign prototype) and send the locked sign to the same call:
+Camera mode uses **MediaPipe Gesture Recognizer** in the browser (on-device). It detects hand gestures from your webcam and maps them to moves:
 
-```
-POST /api/sessions/{id}/moves   {"move": "paper", "source": "camera"}
-```
+- ✊ `Closed_Fist` -> `rock`
+- ✋ `Open_Palm` -> `paper`
+- ✌️ `Victory` -> `scissors`
 
-So the backend, database and dashboard stay as they are. Only a new input page is needed.
+How to use:
+1. Open the app and click **Camera**.
+2. Click **Start camera** and allow browser camera permission.
+3. Hold a clear hand sign until it shows as **Stable**.
+4. Click **Lock & play** to submit that move.
+
+Notes:
+- Detection runs locally in your browser (no video/images are uploaded to the server).
+- The move is sent to the same API: `POST /api/sessions/{id}/moves` with `{"move":"paper","source":"camera"}`.
+- If camera/model loading fails (permissions, no camera, or no internet for model assets), use Buttons mode / keys **1,2,3**.
 
 ## Docker (not tested yet)
 

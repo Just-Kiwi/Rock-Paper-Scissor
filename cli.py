@@ -2,8 +2,8 @@
 """Play and inspect the game from the terminal. The server must be running (python run.py).
 
   python cli.py new                      start a new session and print its id
-  python cli.py move rock --session ID   play one round (r, p, s also work)
-  python cli.py play                     interactive game: type r, p or s
+  python cli.py move rock --session ID   play one round (1, 2, 3 also work)
+  python cli.py play                     interactive game: type 1, 2 or 3
   python cli.py stats                    totals for all players so far
 """
 import argparse
@@ -12,8 +12,8 @@ import sys
 import urllib.error
 import urllib.request
 
-KEYS = {"r": "rock", "rock": "rock", "stone": "rock", "p": "paper", "paper": "paper",
-        "s": "scissors", "scissors": "scissors", "scissor": "scissors"}
+KEYS = {"1": "rock", "rock": "rock", "stone": "rock", "2": "paper", "paper": "paper",
+        "3": "scissors", "scissors": "scissors", "scissor": "scissors"}
 WHO = {"draw": "Draw", "ai": "AI wins", "human": "You win"}
 
 
@@ -63,14 +63,14 @@ def main():
     elif args.command == "move":
         move = KEYS.get(args.move.lower())
         if not move:
-            sys.exit("Move must be rock, paper or scissors (or r, p, s).")
+            sys.exit("Move must be 1 (rock), 2 (paper) or 3 (scissors).")
         show_round(call(args.base, "POST", "/api/sessions/%s/moves" % args.session,
                         {"move": move, "source": "terminal"}))
     elif args.command == "stats":
         print(json.dumps(call(args.base, "GET", "/api/stats"), indent=2))
     elif args.command == "play":
         session = args.session or call(args.base, "POST", "/api/sessions", {"ai_kind": args.ai})["session_id"]
-        print("Session %s. Type r (rock), p (paper) or s (scissors) and press Enter. Type q to quit." % session)
+        print("Session %s. Type 1 (rock), 2 (paper) or 3 (scissors) and press Enter. Type q to quit." % session)
         while True:
             try:
                 text = input("Your move: ").strip().lower()
@@ -81,7 +81,7 @@ def main():
                 break
             move = KEYS.get(text)
             if not move:
-                print("Please type r, p, s or q.")
+                print("Please type 1, 2, 3 or q.")
                 continue
             show_round(call(args.base, "POST", "/api/sessions/%s/moves" % session,
                             {"move": move, "source": "terminal"}))

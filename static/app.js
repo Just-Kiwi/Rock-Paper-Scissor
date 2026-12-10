@@ -1,14 +1,35 @@
-(function () {
+﻿(function () {
   'use strict';
 
   const KEY = 'rps_session_id';
-  const KEYS = { r: 'rock', p: 'paper', s: 'scissors' };
+  const KEYS = { '1': 'rock', '2': 'paper', '3': 'scissors' };
   const WHO = { draw: 'Draw', ai: 'AI wins', human: 'You win' };
   const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
   const $ = (id) => document.getElementById(id);
 
   let sid = null;
   let busy = false;
+  let mode = 'buttons';
+
+  // Camera / gesture state
+  const cam = {
+    stream: null,
+    running: false,
+    starting: false,
+    recognizer: null,
+    modelLoading: null,
+    rafId: null,
+    lastVideoTime: -1,
+    stableMove: null,
+    stableCount: 0,
+    lastCandidate: null,
+    cooldownUntil: 0,
+    drawingUtils: null,
+  };
+  const GESTURE_TO_MOVE = { Closed_Fist: 'rock', Open_Palm: 'paper', Victory: 'scissors' };
+  const MIN_CONFIDENCE = 0.6;
+  const STABLE_FRAMES = 6;
+  const SUBMIT_COOLDOWN_MS = 1500;
 
   async function api(path, options) {
     const response = await fetch(path, options);
@@ -92,10 +113,242 @@
     await refresh();
   }
 
-  async function play(move) {
+  function setChoicesDisabled(disabled) {
+    document.querySelectorAll('.choice').forEach((b) => (b.disabled = disabled));
+  }
+
+  function updateCameraUI() {
+    const startBtn = $('cameraStart');
+    const stopBtn = $('cameraStop');
+    const lockBtn = $('cameraLock');
+    startBtn.disabled = cam.starting || cam.running;
+    stopBtn.disabled = !cam.running && !cam.starting;
+    const canLock = cam.running && !!cam.stableMove && !busy && Date.now() >= cam.cooldownUntil;
+    lockBtn.disabled = !canLock;
+    lockBtn.textContent = busy ? 'Playing...' : 'Lock & play';
+  }
+
+  function setCameraStatus(text) { $('cameraStatus').textContent = text; }
+  function setCameraDetection(move, confidence, note) {
+    $('cameraDetected').textContent = move ? (EMOJI[move] + ' ' + move) : '-';
+    $('cameraConfidence').textContent = Math.round((confidence || 0) * 100) + '%';
+    $('cameraStability').textContent = note || 'Waiting...';
+  }
+
+  function resetCameraDetection() {
+    cam.stableMove = null;
+    cam.stableCount = 0;
+    cam.lastCandidate = null;
+    setCameraDetection(null, 0, 'Waiting...');
+    updateCameraUI();
+  }
+
+  function stopCameraLoop() {
+    if (cam.rafId) { cancelAnimationFrame(cam.rafId); cam.rafId = null; }
+  }
+
+  function syncOverlaySize() {
+    const video = $('cameraVideo');
+    const canvas = $('cameraOverlay');
+    const w = video.videoWidth || 0;
+    const h = video.videoHeight || 0;
+    if (w && h && (canvas.width !== w || canvas.height !== h)) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    return { canvas, w: canvas.width, h: canvas.height };
+  }
+
+  function clearOverlay() {
+    const canvas = $('cameraOverlay');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
+  }
+
+  function drawLandmarks(result) {
+    const { canvas } = syncOverlaySize();
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const show = $('showLandmarks');
+    if (!show || !show.checked) {
+      ctx.restore();
+      return;
+    }
+
+    const landmarksList = result && result.landmarks ? result.landmarks : [];
+    if (!landmarksList.length || !cam.drawingUtils) {
+      ctx.restore();
+      return;
+    }
+
+    for (const landmarks of landmarksList) {
+      cam.drawingUtils.drawConnectors(landmarks, cam.GestureRecognizerClass.HAND_CONNECTIONS, {
+        color: '#00E5A8',
+        lineWidth: 3,
+      });
+      cam.drawingUtils.drawLandmarks(landmarks, {
+        color: '#FFFA72',
+        lineWidth: 1,
+        radius: 3,
+      });
+    }
+    ctx.restore();
+  }
+
+  function stopCamera() {
+    cam.running = false;
+    cam.starting = false;
+    stopCameraLoop();
+    if (cam.stream) {
+      cam.stream.getTracks().forEach((t) => t.stop());
+      cam.stream = null;
+    }
+    const video = $('cameraVideo');
+    video.srcObject = null;
+    cam.lastVideoTime = -1;
+    clearOverlay();
+    resetCameraDetection();
+    setCameraStatus('Camera off.');
+    updateCameraUI();
+  }
+
+  async function ensureModelLoaded() {
+    if (cam.recognizer) return cam.recognizer;
+    if (cam.modelLoading) return cam.modelLoading;
+    cam.modelLoading = (async () => {
+      setCameraStatus('Loading hand model...');
+      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const { GestureRecognizer, FilesetResolver, DrawingUtils } = vision;
+      const fileset = await FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+      );
+      cam.GestureRecognizerClass = GestureRecognizer;
+      cam.drawingUtils = new DrawingUtils($('cameraOverlay').getContext('2d'));
+      try {
+        cam.recognizer = await GestureRecognizer.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+            delegate: 'GPU',
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+        });
+      } catch (e) {
+        // Fallback for browsers/devices without GPU delegate support.
+        cam.recognizer = await GestureRecognizer.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+          },
+          runningMode: 'VIDEO',
+          numHands: 1,
+        });
+      }
+      return cam.recognizer;
+    })().catch((e) => {
+      cam.modelLoading = null;
+      throw e;
+    });
+    return cam.modelLoading;
+  }
+
+  function handleDetectionResult(result) {
+    const gestures = result && result.gestures && result.gestures[0];
+    const top = gestures && gestures[0];
+    const name = top ? top.categoryName : null;
+    const score = top ? top.score : 0;
+    const move = (name && GESTURE_TO_MOVE[name] && score >= MIN_CONFIDENCE) ? GESTURE_TO_MOVE[name] : null;
+
+    if (!top) {
+      cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
+      setCameraDetection(null, 0, cam.running ? 'No hand detected.' : 'Waiting...');
+      updateCameraUI();
+      return;
+    }
+
+    if (!move) {
+      cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
+      const label = name ? name.replace(/_/g, ' ').toLowerCase() : 'unknown';
+      setCameraDetection(null, score, 'Show rock/paper/scissors clearly (' + label + ').');
+      updateCameraUI();
+      return;
+    }
+
+    if (cam.lastCandidate === move) cam.stableCount += 1; else { cam.lastCandidate = move; cam.stableCount = 1; }
+    const stable = cam.stableCount >= STABLE_FRAMES;
+    cam.stableMove = stable ? move : null;
+    const note = stable ? 'Stable. Ready to lock.' : ('Hold steady... ' + cam.stableCount + '/' + STABLE_FRAMES);
+    setCameraDetection(move, score, note);
+    updateCameraUI();
+  }
+
+  function detectLoop() {
+    if (!cam.running) return;
+    const video = $('cameraVideo');
+    if (cam.recognizer && video.readyState >= 2 && video.currentTime !== cam.lastVideoTime) {
+      cam.lastVideoTime = video.currentTime;
+      try {
+        const result = cam.recognizer.recognizeForVideo(video, performance.now());
+        handleDetectionResult(result);
+        drawLandmarks(result);
+      } catch (e) {
+        // keep loop alive; transient frame errors can happen
+      }
+    }
+    cam.rafId = requestAnimationFrame(detectLoop);
+  }
+
+  async function startCamera() {
+    if (cam.running || cam.starting) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say('Camera is not supported in this browser. Use the buttons or 1/2/3 keys instead.');
+      setCameraStatus('Camera not supported.');
+      return;
+    }
+    cam.starting = true;
+    say('');
+    updateCameraUI();
+    try {
+      await ensureModelLoaded();
+      setCameraStatus('Starting camera...');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+      if (!cam.starting && !cam.running) { // mode changed while awaiting
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      cam.stream = stream;
+      const video = $('cameraVideo');
+      video.srcObject = stream;
+      await video.play();
+      syncOverlaySize();
+      cam.running = true;
+      cam.starting = false;
+      setCameraStatus('Camera on. Show your hand sign.');
+      resetCameraDetection();
+      stopCameraLoop();
+      cam.rafId = requestAnimationFrame(detectLoop);
+      updateCameraUI();
+    } catch (e) {
+      cam.starting = false;
+      cam.running = false;
+      if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); cam.stream = null; }
+      const msg = (e && e.name === 'NotAllowedError') ? 'Camera permission was denied.'
+        : (e && e.name === 'NotFoundError') ? 'No camera was found.'
+        : (e && e.message ? e.message : String(e));
+      setCameraStatus('Camera unavailable.');
+      say('Camera error: ' + msg);
+      updateCameraUI();
+    }
+  }
+
+  async function play(move, source) {
     if (busy) return;
     busy = true;
-    document.querySelectorAll('.choice').forEach((b) => (b.disabled = true));
+    setChoicesDisabled(true);
+    updateCameraUI();
     say('');
     try {
       let r;
@@ -103,7 +356,7 @@
         r = await api('/api/sessions/' + sid + '/moves', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ move: move, source: 'button' }),
+          body: JSON.stringify({ move: move, source: source || 'button' }),
         });
       } catch (e) {
         if (e.status !== 404) throw e;
@@ -111,17 +364,50 @@
         r = await api('/api/sessions/' + sid + '/moves', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ move: move, source: 'button' }),
+          body: JSON.stringify({ move: move, source: source || 'button' }),
         });
       }
       $('result').textContent = WHO[r.result] + ': you ' + r.human + ', AI ' + r.ai;
       $('expect').textContent = 'The AI expected you to play ' + r.expected_human + ' (' + Math.round(r.confidence * 100) + '%) using: ' + r.trusted_strategy;
       await refresh();
+      if (source === 'camera') {
+        cam.cooldownUntil = Date.now() + SUBMIT_COOLDOWN_MS;
+        cam.stableMove = null;
+        cam.stableCount = 0;
+        cam.lastCandidate = null;
+        setCameraDetection(null, 0, 'Move played. Show next sign...');
+      }
     } catch (e) {
       say('Something went wrong: ' + e.message);
     } finally {
       busy = false;
-      document.querySelectorAll('.choice').forEach((b) => (b.disabled = false));
+      setChoicesDisabled(false);
+      updateCameraUI();
+    }
+  }
+
+  async function lockCameraMove() {
+    if (!cam.running || !cam.stableMove || busy) return;
+    const move = cam.stableMove;
+    await play(move, 'camera');
+  }
+
+  async function setMode(next) {
+    mode = next;
+    const isCamera = mode === 'camera';
+    $('cameraPanel').classList.toggle('hidden', !isCamera);
+    $('buttonChoices').classList.toggle('hidden', isCamera);
+    $('modeButtons').classList.toggle('active', !isCamera);
+    $('modeCamera').classList.toggle('active', isCamera);
+    $('modeButtons').setAttribute('aria-pressed', String(!isCamera));
+    $('modeCamera').setAttribute('aria-pressed', String(isCamera));
+    $('result').textContent = isCamera ? 'Start the camera and show your move.' : 'Pick your move.';
+    if (!isCamera) {
+      stopCamera();
+    } else {
+      setCameraStatus('Camera off. Press Start camera.');
+      resetCameraDetection();
+      updateCameraUI();
     }
   }
 
@@ -138,14 +424,26 @@
       select.value = 'ensemble';
       select.addEventListener('change', () => newSession().catch((e) => say(e.message)));
 
-      document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => play(b.dataset.move)));
+      document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => play(b.dataset.move, 'button')));
       $('newPlayer').addEventListener('click', () => newSession().catch((e) => say(e.message)));
+      $('modeButtons').addEventListener('click', () => setMode('buttons'));
+      $('modeCamera').addEventListener('click', () => setMode('camera'));
+      $('cameraStart').addEventListener('click', () => startCamera());
+      $('cameraStop').addEventListener('click', () => stopCamera());
+      $('cameraLock').addEventListener('click', () => lockCameraMove().catch((e) => say(e.message)));
+      $('showLandmarks').addEventListener('change', () => { if (!$('showLandmarks').checked) clearOverlay(); });
+      $('cameraVideo').addEventListener('loadedmetadata', syncOverlaySize);
       document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.target && (event.target.tagName === 'SELECT' || event.target.tagName === 'INPUT')) return;
         const move = KEYS[event.key.toLowerCase()];
-        if (move) play(move);
+        if (move) play(move, mode === 'camera' ? 'camera' : 'button');
       });
+      window.addEventListener('beforeunload', stopCamera);
+      document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'camera') stopCamera(); });
+
+      await setMode('buttons');
+      updateCameraUI();
 
       const old = stored();
       if (old) {
