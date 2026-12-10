@@ -89,6 +89,22 @@ class GameService:
     def _score(state):
         return {"human": state.score["human"], "ai": state.score["ai"], "draw": state.score["draw"]}
 
+    def prediction(self, session_id):
+        """Prediction for the next human move (transparency view). Does NOT expose the AI's committed next move."""
+        with self._lock:
+            state = self._load(session_id)
+            _ai_move, predicted, probs = state.pending
+            return {
+                "session_id": session_id,
+                "ai_kind": state.ai_kind,
+                "rounds_played": state.round_no,
+                "next_round": state.round_no + 1,
+                "expected_human": predicted,
+                "confidence": round(probs[MOVES.index(predicted)], 3),
+                "probs": {m: round(p, 3) for m, p in zip(MOVES, probs)},
+                "trusted_strategy": trusted_name(state.predictor),
+            }
+
     def state(self, session_id, recent=10):
         with self._lock:
             state = self._load(session_id)

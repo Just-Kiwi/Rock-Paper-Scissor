@@ -1,115 +1,200 @@
-# Scissors-Paper-Stone vs AI: backend, buttons website, and camera mode
+# Scissors-Paper-Stone vs AI (2-page web app + camera + CLI)
 
-An AI that learns your habits while you play. The app includes a **backend API**, a **terminal client**, a **button/keyboard website**, and a **camera mode** (browser hand-sign recognition).
+An AI that learns your habits while you play Rock-Paper-Scissors.
 
-## Run it
+This project includes:
+- **Player page (Person 1):** play the game (buttons / keyboard / camera)
+- **Prediction dashboard (Person 2):** live read-only view of the model's next-move prediction and pattern signals
+- **FastAPI backend + SQLite logging**
+- **Terminal CLI client**
 
-You need Python 3.10 or newer.
+## Prerequisites
 
-```
+- **Python 3.10+** (tested with Python 3.12)
+- `pip`
+- Optional: a webcam + browser camera permission (for camera mode)
+- Optional: internet access on the first camera-model load (MediaPipe model assets load from CDN in the browser)
+
+## Quick start (Windows PowerShell, recommended)
+
+Open PowerShell in the project folder:
+
+```powershell
+cd "C:\Shun Wei FYP\Github\Rock-Paper-Scissor"
 python -m venv .venv
-.venv\Scripts\activate          (Windows)      source .venv/bin/activate   (Mac/Linux)
+```
+
+### Option A (recommended): run without activating the venv
+
+This avoids PowerShell execution-policy issues (`Activate.ps1 cannot be loaded...`).
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe run.py
+```
+
+### Option B: activate the venv in PowerShell
+
+If script execution is blocked, allow scripts for **this PowerShell window only**:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
 python run.py
 ```
 
-Open **http://localhost:8000**.
-- **Buttons mode:** click the buttons, or press keys **1** (rock), **2** (paper), **3** (scissors).
-- **Camera mode:** click **Camera**, then **Start camera**, allow camera permission, show ✊/✋/✌️, and press **Lock & play** (the detected sign is submitted as `source: "camera"`).
+### Option C: Command Prompt (cmd)
 
-Interactive API page (you can try every call without the terminal): **http://localhost:8000/docs**
-
-Rounds are saved in `data/rps.db` (SQLite). Stop with Ctrl+C. Delete the `data` folder to start with a clean database.
-
-## Play from the terminal
-
-Keep the server running in one terminal and open a second one:
-
+```cmd
+cd "C:\Shun Wei FYP\Github\Rock-Paper-Scissor"
+python -m venv .venv
+.venv\Scripts\activate.bat
+pip install -r requirements-dev.txt
+python run.py
 ```
+
+### Mac/Linux
+
+```bash
+cd /path/to/Rock-Paper-Scissor
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+python run.py
+```
+
+## Start the server (details)
+
+`run.py` starts the FastAPI app with these defaults:
+
+- Host: `127.0.0.1` (override with `HOST`)
+- Port: `8000` (override with `PORT`)
+- Database: `data/rps.db` (override with `RPS_DB`)
+
+Example (custom port, PowerShell):
+
+```powershell
+$env:PORT="8001"
+.\.venv\Scripts\python.exe run.py
+```
+
+Stop the server with `Ctrl+C`.
+
+## Open the 2 pages
+
+After the server starts, open:
+
+- **Player page (Person 1):** `http://127.0.0.1:8000/` (or `http://localhost:8000/`)
+- **Prediction dashboard (Person 2):** `http://127.0.0.1:8000/viewer?session=<SESSION_ID>`
+- **API docs (Swagger):** `http://127.0.0.1:8000/docs`
+- **Health check:** `http://127.0.0.1:8000/health`
+
+### Recommended 2-person demo flow
+
+1. Person 1 opens the **Player page** (`/`) and starts playing.
+2. Person 1 copies the **viewer link** shown on the Player page (it includes the session ID).
+3. Person 2 opens that link in another tab/browser/device.
+4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns).
+5. The AI's committed next move is **not** revealed on the viewer page (fair-play design).
+
+## How to play (Player page)
+
+### Buttons / keyboard
+
+- Click the on-screen buttons, or press:
+  - `1` = Rock
+  - `2` = Paper
+  - `3` = Scissors
+
+### Camera mode (browser hand-sign recognition)
+
+1. Open the Player page and click **Camera**.
+2. Click **Start camera** and allow browser camera permission.
+3. Show a clear hand sign:
+   - ✊ `Closed_Fist` = rock
+   - ✋ `Open_Palm` = paper
+   - ✌️ `Victory` = scissors
+4. Hold the sign until it becomes stable, then click **Lock & play**.
+
+Notes:
+- Hand detection runs **locally in your browser** (on-device). No video/images are uploaded to the backend.
+- The **Show landmark** toggle displays hand landmarks ("sticks") for debugging/visibility.
+- Camera rounds are submitted to the same API with `source: "camera"`.
+- If camera/model loading fails (no camera, permission denied, or no internet for model assets), use buttons/keys `1,2,3`.
+
+## Play from the terminal (CLI)
+
+Keep the server running in one terminal, then open a second terminal in the same project folder.
+
+PowerShell (no venv activation):
+
+```powershell
+.\.venv\Scripts\python.exe cli.py play
+.\.venv\Scripts\python.exe cli.py new
+.\.venv\Scripts\python.exe cli.py move 1 --session <SESSION_ID>
+.\.venv\Scripts\python.exe cli.py stats
+```
+
+If the venv is activated:
+
+```bash
 python cli.py play                      # interactive: type 1, 2 or 3, q to quit
 python cli.py new                       # start a session and print its id
 python cli.py move rock --session ID    # play one round (1, 2, 3 also work)
 python cli.py stats                     # totals for all players
 ```
 
-The same with curl (Mac/Linux/Git Bash):
-
-```
-curl -X POST localhost:8000/api/sessions -H "Content-Type: application/json" -d '{"ai_kind":"ensemble"}'
-curl -X POST localhost:8000/api/sessions/ID/moves -H "Content-Type: application/json" -d '{"move":"rock"}'
-curl localhost:8000/api/stats
-curl localhost:8000/api/export.csv
-```
-
-In Windows PowerShell, use `python cli.py ...` or the `/docs` page instead of curl.
-
-## Check that it works
-
-```
-python -m pytest
-```
-
-The 25 tests cover the game rules, the AI learning a pattern, being unable to beat a random player, input validation, the database, restarting the server without losing the AI's learning, and the "AI commits first" rule.
-
-## API
+## API (main endpoints)
 
 | Call | What it does |
 |---|---|
-| `POST /api/sessions` | New player. Body `{"ai_kind": "ensemble"}` (optional). Returns `session_id`. |
-| `POST /api/sessions/{id}/moves` | Play a round. Body `{"move": "rock", "source": "button"}`. `source` is `button`, `camera` or `terminal`. |
-| `GET /api/sessions/{id}` | Score, habit counts and recent rounds for one player |
-| `GET /api/stats` | Totals for all players: rounds, win rates, move and first-move counts |
-| `GET /api/export.csv` | Every logged round, for analysis in Colab |
-| `GET /api/ai-kinds` | Available AI brains |
-| `GET /health` | `{"status": "ok"}` |
+| `POST /api/sessions` | Create a new session. Body: `{"ai_kind":"ensemble"}` (optional). |
+| `POST /api/sessions/{id}/moves` | Play a round. Body: `{"move":"rock","source":"button"}` (`source`: `button`, `camera`, `terminal`). |
+| `GET /api/sessions/{id}` | Session score, habits, and recent rounds. |
+| `GET /api/sessions/{id}/prediction` | Prediction transparency (Person 2): predicted **human** next move, confidence, probabilities, trusted strategy. Does **not** reveal the AI's committed next move. |
+| `GET /api/stats` | Aggregate stats across players. |
+| `GET /api/export.csv` | Export all logged rounds as CSV. |
+| `GET /api/ai-kinds` | List available AI strategies. |
+| `GET /health` | Health check (`{"status":"ok"}`). |
 
-Each reply to a move also contains what the AI expected, its confidence, the three probabilities, and which strategy it trusted.
+## Data and reset
 
-## How it is built
+- Rounds are saved in SQLite at `data/rps.db` (created automatically).
+- Stop the server with `Ctrl+C`.
+- To start fresh, stop the server and delete the `data/` folder.
 
+## Check that it works (tests)
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
 ```
-rps/ai.py     rules, predictors and the ensemble (no web code, so Colab can import it too)
+
+Current test suite: **26 tests** (game rules, AI learning behavior, input validation, restart/persistence, fair-play commit-first behavior, API/stats/export, and prediction/viewer endpoints).
+
+## Docker (optional, not fully validated)
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:8000`. The compose file mounts `./data` to `/app/data` so the SQLite DB persists on your machine.
+
+## Project structure
+
+```text
+rps/ai.py     rules, predictors, and ensemble logic
 rps/db.py     SQLite storage and statistics
-rps/game.py   sessions, the AI's state per player, logging
-rps/main.py   web API and the website
-static/       the buttons page
+rps/game.py   session/game service and AI state
+rps/main.py   FastAPI app and routes
+static/       player page + prediction viewer page
 cli.py        terminal client
 tests/        automated tests
 ```
 
-**Fair play:** after every round the server picks the AI's move for the next round. That move is never sent to the page, and the page's move cannot change it. A test checks this.
+## Notes
 
-**Restarts:** the AI's learning is rebuilt from the saved rounds, so a restarted server continues where it stopped.
-
-**Data stored:** a random session id, the moves, the AI's prediction and a timestamp. No names, pictures or video.
-
-## Camera mode (browser hand-sign recognition)
-
-Camera mode uses **MediaPipe Gesture Recognizer** in the browser (on-device). It detects hand gestures from your webcam and maps them to moves:
-
-- ✊ `Closed_Fist` -> `rock`
-- ✋ `Open_Palm` -> `paper`
-- ✌️ `Victory` -> `scissors`
-
-How to use:
-1. Open the app and click **Camera**.
-2. Click **Start camera** and allow browser camera permission.
-3. Hold a clear hand sign until it shows as **Stable**.
-4. Click **Lock & play** to submit that move.
-
-Notes:
-- Detection runs locally in your browser (no video/images are uploaded to the server).
-- The move is sent to the same API: `POST /api/sessions/{id}/moves` with `{"move":"paper","source":"camera"}`.
-- If camera/model loading fails (permissions, no camera, or no internet for model assets), use Buttons mode / keys **1,2,3**.
-
-## Docker (not tested yet)
-
-```
-docker compose up --build
-```
-
-Then open http://localhost:8000. Please try this on the borrowed laptop early. If Docker is not allowed there, `python run.py` works without it.
-
-## Using the AI in Colab
-
-Upload the `rps` folder to Colab and use `from rps.ai import make_ai, ai_choose, result`. Use `/api/export.csv` to analyse the rounds you collected.
+- **Fair play:** the server chooses the AI's move for the next round before the human move is submitted.
+- **Transparency:** the viewer page shows the model's prediction of the human's next move (not the AI's hidden next move).
+- **Privacy:** no names, images, or video are stored. Camera recognition runs in the browser.

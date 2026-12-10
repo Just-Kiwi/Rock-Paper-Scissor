@@ -1,0 +1,91 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPS Prediction Dashboard</title>
+<style>
+  :root { --bg:#F6F7F4; --ink:#17233B; --muted:#4A5568; --accent:#0B6E69; --card:#FDFDFB; --line:#D5DBD6; --soft:#DCEFEB; --warn:#9A3412; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; line-height:1.45; }
+  header, main { max-width:1100px; margin:0 auto; padding:0 24px; }
+  header { padding-top:20px; }
+  h1 { margin:0; font-size:28px; }
+  header p { margin:4px 0 0; color:var(--muted); }
+  main { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:20px; padding-top:16px; padding-bottom:40px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { margin:0 0 8px; font-size:18px; }
+  .small { color:var(--muted); font-size:14px; margin:4px 0; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  input, button { font:inherit; }
+  input { padding:8px 10px; border:2px solid var(--line); border-radius:10px; min-width:220px; }
+  button { background:var(--soft); color:var(--ink); border:0; border-radius:10px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--soft); font-size:13px; }
+  .big { font-size:34px; font-weight:700; margin:4px 0; }
+  .metric { font-size:16px; margin:4px 0; }
+  .prob-row { display:grid; grid-template-columns: 90px 1fr 52px; gap:8px; align-items:center; margin:8px 0; }
+  .track { background:#E7ECEA; border-radius:8px; height:14px; overflow:hidden; }
+  .fill { background:var(--accent); height:100%; width:0%; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
+  #msg { color:var(--warn); min-height:1.2em; }
+  code { background:#eef2f1; padding:1px 5px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Prediction Dashboard (Person 2)</h1>
+  <p>Transparency view: shows what the AI predicts the player will do next, based on pre-existing patterns. The AI's own committed next move stays hidden.</p>
+</header>
+<main>
+  <section>
+    <div class="card">
+      <h2>Session to watch</h2>
+      <div class="row">
+        <input id="sessionInput" placeholder="Session ID (e.g. abc12345)">
+        <button class="primary" id="watchBtn">Watch session</button>
+        <a href="/" target="_blank" rel="noopener"><button type="button">Open player page</button></a>
+      </div>
+      <p class="small">Tip: open this with <code>/viewer?session=&lt;SESSION_ID&gt;</code> from the player page.</p>
+      <p class="small">Status: <span class="pill" id="status">Idle</span> <span id="lastUpdated"></span></p>
+      <p id="msg" class="small"></p>
+    </div>
+
+    <div class="card">
+      <h2>Next-move prediction (model output)</h2>
+      <p class="small">For round <span id="nextRound">-</span> · Rounds played: <span id="roundsPlayed">0</span> · AI brain: <span id="aiKind">-</span></p>
+      <p class="big" id="predMove">-</p>
+      <p class="metric">Confidence: <strong id="predConf">-</strong></p>
+      <p class="metric">Trusted strategy: <strong id="trusted">-</strong></p>
+      <div id="probBars"></div>
+      <p class="small">This is the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed move.</p>
+    </div>
+
+    <div class="card">
+      <h2>Prediction signals (from patterns so far)</h2>
+      <p class="metric">Most played move: <strong id="mostPlayed">-</strong></p>
+      <p class="metric">Last human move: <strong id="lastHuman">-</strong></p>
+      <p class="metric">Last round result: <strong id="lastResult">-</strong></p>
+      <p class="metric">Current score (Human / AI / Draw): <strong id="score">0 / 0 / 0</strong></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Human move habits (observed pattern)</h2>
+      <div id="habitBars"></div>
+    </div>
+    <div class="card">
+      <h2>Recent rounds (actual outcomes)</h2>
+      <table>
+        <thead><tr><th>#</th><th>Human</th><th>AI</th><th>Result</th><th>Predicted human</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="/static/viewer.js"></script>
+</body>
+</html>

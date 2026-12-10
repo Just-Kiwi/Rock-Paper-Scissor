@@ -129,8 +129,29 @@ def test_stats_and_csv_export(client):
     assert len(csv_text) == 4
 
 
+def test_prediction_endpoint_shows_human_prediction_not_ai_move(client):
+    sid = new_session(client)
+    client.post("/api/sessions/%s/moves" % sid, json={"move": "rock"})
+    client.post("/api/sessions/%s/moves" % sid, json={"move": "paper"})
+    body = client.get("/api/sessions/%s/prediction" % sid).json()
+    assert body["session_id"] == sid
+    assert body["rounds_played"] == 2
+    assert body["next_round"] == 3
+    assert body["expected_human"] in MOVES
+    assert body["trusted_strategy"]
+    assert set(body["probs"].keys()) == {"rock", "paper", "scissors"}
+    assert abs(sum(body["probs"].values()) - 1) < 0.01
+    # Transparency endpoint must not reveal the AI's committed next move.
+    assert "ai" not in body
+    assert "ai_move" not in body
+    assert "planned" not in body
+
+
 def test_website_and_docs_are_served(client):
     assert client.get("/").status_code == 200
     assert "Scissors" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+    assert client.get("/viewer").status_code == 200
+    assert "Prediction Dashboard" in client.get("/viewer").text
+    assert client.get("/static/viewer.js").status_code == 200
     assert client.get("/docs").status_code == 200

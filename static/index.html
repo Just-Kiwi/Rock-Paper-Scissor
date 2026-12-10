@@ -46,6 +46,7 @@
   .detect-row { font-size:16px; margin:6px 0; }
   .detect-move { font-weight:700; font-size:20px; }
   .camera-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
   .toggle-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:14px; color:var(--muted); }
   .toggle-row input { width:16px; height:16px; }
   .primary { background:var(--accent); color:#fff; border:0; border-radius:10px; padding:8px 14px; cursor:pointer; }
@@ -109,6 +110,8 @@
       <div class="row">
         <button class="secondary" id="newPlayer">New player</button>
       </div>
+      <p class="small">Viewer dashboard (Person 2): <a id="viewerLink" href="/viewer" target="_blank" rel="noopener">open prediction view</a> <button class="secondary" id="copyViewerLink" type="button">Copy link</button></p>
+      <p class="small" id="copyStatus" aria-live="polite"></p>
       <details>
         <summary class="small">Developer options</summary>
         <p class="small"><label>AI brain

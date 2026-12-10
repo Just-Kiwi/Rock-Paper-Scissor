@@ -58,6 +58,13 @@ def create_app(db_path=None, seed=None):
         except KeyError:
             raise HTTPException(404, "Unknown session")
 
+    @app.get("/api/sessions/{session_id}/prediction")
+    def session_prediction(session_id: str):
+        try:
+            return service.prediction(session_id)
+        except KeyError:
+            raise HTTPException(404, "Unknown session")
+
     @app.get("/api/ai-kinds")
     def ai_kinds():
         return {"ai_kinds": list(AI_KINDS)}
@@ -78,6 +85,10 @@ def create_app(db_path=None, seed=None):
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+
+    @app.get("/viewer", include_in_schema=False)
+    def viewer():
+        return FileResponse(os.path.join(STATIC_DIR, "viewer.html"))
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

@@ -47,8 +47,28 @@
   function store(value) { try { localStorage.setItem(KEY, value); } catch (e) { /* page still works without it */ } }
   function say(text) { $('message').textContent = text || ''; }
 
+  function updateViewerLink() {
+    const link = $('viewerLink');
+    if (!link) return;
+    const href = sid ? ('/viewer?session=' + encodeURIComponent(sid)) : '/viewer';
+    link.href = href;
+    link.textContent = sid ? ('open prediction view (' + sid + ')') : 'open prediction view';
+  }
+
+  async function copyViewerLink() {
+    const href = sid ? (location.origin + '/viewer?session=' + encodeURIComponent(sid)) : (location.origin + '/viewer');
+    const status = $('copyStatus');
+    try {
+      await navigator.clipboard.writeText(href);
+      if (status) status.textContent = 'Viewer link copied.';
+    } catch (e) {
+      if (status) status.textContent = 'Copy failed. Link: ' + href;
+    }
+  }
+
   function renderState(state) {
     $('sid').textContent = state.session_id;
+    updateViewerLink();
     const s = state.score;
     $('score').textContent = 'Score: You ' + s.human + ' | AI ' + s.ai + ' | Draws ' + s.draw;
 
@@ -107,9 +127,12 @@
     });
     sid = created.session_id;
     store(sid);
+    updateViewerLink();
     $('result').textContent = 'Pick your move.';
     $('expect').textContent = '';
     say('');
+    const copyStatus = $('copyStatus');
+    if (copyStatus) copyStatus.textContent = '';
     await refresh();
   }
 
@@ -368,7 +391,7 @@
         });
       }
       $('result').textContent = WHO[r.result] + ': you ' + r.human + ', AI ' + r.ai;
-      $('expect').textContent = 'The AI expected you to play ' + r.expected_human + ' (' + Math.round(r.confidence * 100) + '%) using: ' + r.trusted_strategy;
+      $('expect').textContent = 'Prediction transparency is shown on the viewer dashboard (Person 2).';
       await refresh();
       if (source === 'camera') {
         cam.cooldownUntil = Date.now() + SUBMIT_COOLDOWN_MS;
@@ -426,6 +449,7 @@
 
       document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => play(b.dataset.move, 'button')));
       $('newPlayer').addEventListener('click', () => newSession().catch((e) => say(e.message)));
+      $('copyViewerLink').addEventListener('click', () => copyViewerLink());
       $('modeButtons').addEventListener('click', () => setMode('buttons'));
       $('modeCamera').addEventListener('click', () => setMode('camera'));
       $('cameraStart').addEventListener('click', () => startCamera());
