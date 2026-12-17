@@ -1,10 +1,15 @@
-﻿(function () {
+﻿import { APP_CONFIG } from './config.js';
+
+(function () {
   'use strict';
 
-  const KEY = 'rps_session_id';
-  const KEYS = { '1': 'rock', '2': 'paper', '3': 'scissors' };
-  const WHO = { draw: 'Draw', ai: 'AI wins', human: 'You win' };
-  const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
+  const { keyToMove: KEYS, emojis: EMOJI, resultLabels: WHO, moves: MOVES } = APP_CONFIG.ui;
+  const KEY = APP_CONFIG.storage.sessionKey;
+  const CAMERA = APP_CONFIG.camera;
+  const GESTURE_TO_MOVE = CAMERA.gestureToMove;
+  const MIN_CONFIDENCE = CAMERA.minConfidence;
+  const STABLE_FRAMES = CAMERA.stableFrames;
+  const SUBMIT_COOLDOWN_MS = CAMERA.submitCooldownMs;
   const $ = (id) => document.getElementById(id);
 
   let sid = null;
@@ -26,10 +31,6 @@
     cooldownUntil: 0,
     drawingUtils: null,
   };
-  const GESTURE_TO_MOVE = { Closed_Fist: 'rock', Open_Palm: 'paper', Victory: 'scissors' };
-  const MIN_CONFIDENCE = 0.6;
-  const STABLE_FRAMES = 6;
-  const SUBMIT_COOLDOWN_MS = 1500;
 
   async function api(path, options) {
     const response = await fetch(path, options);
@@ -75,7 +76,7 @@
     const total = Math.max(1, state.habits.rock + state.habits.paper + state.habits.scissors);
     const habits = $('habits');
     habits.textContent = '';
-    for (const move of ['rock', 'paper', 'scissors']) {
+    for (const move of MOVES) {
       const row = document.createElement('div');
       row.className = 'bar-row';
       const name = document.createElement('span');
@@ -210,13 +211,13 @@
 
     for (const landmarks of landmarksList) {
       cam.drawingUtils.drawConnectors(landmarks, cam.GestureRecognizerClass.HAND_CONNECTIONS, {
-        color: '#00E5A8',
-        lineWidth: 3,
+        color: CAMERA.overlay.connectorColor,
+        lineWidth: CAMERA.overlay.connectorLineWidth,
       });
       cam.drawingUtils.drawLandmarks(landmarks, {
-        color: '#FFFA72',
-        lineWidth: 1,
-        radius: 3,
+        color: CAMERA.overlay.landmarkColor,
+        lineWidth: CAMERA.overlay.landmarkLineWidth,
+        radius: CAMERA.overlay.landmarkRadius,
       });
     }
     ctx.restore();
@@ -244,30 +245,28 @@
     if (cam.modelLoading) return cam.modelLoading;
     cam.modelLoading = (async () => {
       setCameraStatus('Loading hand model...');
-      const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+      const vision = await import(CAMERA.visionBundleUrl);
       const { GestureRecognizer, FilesetResolver, DrawingUtils } = vision;
-      const fileset = await FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
-      );
+      const fileset = await FilesetResolver.forVisionTasks(CAMERA.wasmRootUrl);
       cam.GestureRecognizerClass = GestureRecognizer;
       cam.drawingUtils = new DrawingUtils($('cameraOverlay').getContext('2d'));
       try {
         cam.recognizer = await GestureRecognizer.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
-            delegate: 'GPU',
+            modelAssetPath: CAMERA.modelAssetPath,
+            delegate: CAMERA.delegate,
           },
           runningMode: 'VIDEO',
-          numHands: 1,
+          numHands: CAMERA.numHands,
         });
       } catch (e) {
         // Fallback for browsers/devices without GPU delegate support.
         cam.recognizer = await GestureRecognizer.createFromOptions(fileset, {
           baseOptions: {
-            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+            modelAssetPath: CAMERA.modelAssetPath,
           },
           runningMode: 'VIDEO',
-          numHands: 1,
+          numHands: CAMERA.numHands,
         });
       }
       return cam.recognizer;
@@ -337,7 +336,7 @@
     try {
       await ensureModelLoaded();
       setCameraStatus('Starting camera...');
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: CAMERA.video, audio: false });
       if (!cam.starting && !cam.running) { // mode changed while awaiting
         stream.getTracks().forEach((t) => t.stop());
         return;

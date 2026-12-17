@@ -1,4 +1,4 @@
-# Scissors-Paper-Stone vs AI (2-page web app + camera + CLI)
+﻿# Scissors-Paper-Stone vs AI (2-page web app + camera + CLI)
 
 An AI that learns your habits while you play Rock-Paper-Scissors.
 
@@ -113,9 +113,9 @@ After the server starts, open:
 1. Open the Player page and click **Camera**.
 2. Click **Start camera** and allow browser camera permission.
 3. Show a clear hand sign:
-   - ✊ `Closed_Fist` = rock
-   - ✋ `Open_Palm` = paper
-   - ✌️ `Victory` = scissors
+   - âœŠ `Closed_Fist` = rock
+   - âœ‹ `Open_Palm` = paper
+   - âœŒï¸ `Victory` = scissors
 4. Hold the sign until it becomes stable, then click **Lock & play**.
 
 Notes:
@@ -159,11 +159,59 @@ python cli.py stats                     # totals for all players
 | `GET /api/ai-kinds` | List available AI strategies. |
 | `GET /health` | Health check (`{"status":"ok"}`). |
 
-## Data and reset
+## Configuration (centralized)
 
-- Rounds are saved in SQLite at `data/rps.db` (created automatically).
-- Stop the server with `Ctrl+C`.
-- To start fresh, stop the server and delete the `data/` folder.
+This project now uses two config layers:
+
+- **Backend/runtime settings:** `.env` (local) + `rps/config.py` (single loader/defaults source)
+- **Frontend tuning settings (browser):** `static/config.js`
+
+### 1) Backend/runtime config (`.env`)
+
+Create a local `.env` from the template:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Available values (`.env.example`):
+
+```env
+# Server
+HOST=127.0.0.1
+PORT=8000
+
+# Database (SQLite path; relative to project root or absolute)
+RPS_DB=data/rps.db
+
+# CLI defaults
+CLI_BASE_URL=http://127.0.0.1:8000
+CLI_TIMEOUT_SECONDS=10
+```
+
+Notes:
+- `.env` is optional; defaults are used if it is missing.
+- `.env` is gitignored (do not commit secrets/local machine settings). Commit `.env.example` instead.
+- `run.py`, `rps/main.py`, and `cli.py` read settings via `rps/config.py`.
+
+### 2) Frontend tuning config (`static/config.js`)
+
+Edit `static/config.js` to change browser-side behavior in one place, including:
+- camera landmark drawing (connector line thickness, colors, dot radius)
+- gesture confidence/stability/cooldown
+- MediaPipe model/wasm URLs
+- viewer polling interval
+- key mappings / emojis / move labels
+
+Example: hand landmark connector thickness is controlled by:
+
+```js
+overlay: {
+  connectorLineWidth: 30,
+}
+```
+
+After changing `static/*.js`, do a hard refresh in the browser (`Ctrl+F5`) to avoid cached JS.
 
 ## Check that it works (tests)
 
@@ -198,3 +246,4 @@ tests/        automated tests
 - **Fair play:** the server chooses the AI's move for the next round before the human move is submitted.
 - **Transparency:** the viewer page shows the model's prediction of the human's next move (not the AI's hidden next move).
 - **Privacy:** no names, images, or video are stored. Camera recognition runs in the browser.
+

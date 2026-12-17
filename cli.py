@@ -12,6 +12,8 @@ import sys
 import urllib.error
 import urllib.request
 
+from rps.config import CLI_BASE_URL, CLI_TIMEOUT_SECONDS
+
 KEYS = {"1": "rock", "rock": "rock", "stone": "rock", "2": "paper", "paper": "paper",
         "3": "scissors", "scissors": "scissors", "scissor": "scissors"}
 WHO = {"draw": "Draw", "ai": "AI wins", "human": "You win"}
@@ -22,7 +24,7 @@ def call(base, method, path, body=None):
     request = urllib.request.Request(base + path, data=data, method=method,
                                      headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
+        with urllib.request.urlopen(request, timeout=CLI_TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode())
     except urllib.error.HTTPError as error:
         detail = error.read().decode()
@@ -41,7 +43,7 @@ def show_round(r):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--base", default="http://127.0.0.1:8000", help="server address")
+    parser.add_argument("--base", default=CLI_BASE_URL, help="server address")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_new = sub.add_parser("new")

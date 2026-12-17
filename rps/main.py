@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .ai import AI_KINDS
+from .config import RPS_DB
 from .db import ROUND_COLUMNS, Database
 from .game import GameService
 
@@ -27,7 +28,7 @@ class MoveIn(BaseModel):
 
 
 def create_app(db_path=None, seed=None):
-    db = Database(db_path or os.environ.get("RPS_DB", "data/rps.db"))
+    db = Database(db_path or RPS_DB)
     service = GameService(db, seed=seed)
     app = FastAPI(title="Scissors-Paper-Stone AI", version="0.1.0",
                   description="Play against an AI that learns your habits. Every round is logged for the dashboard.")

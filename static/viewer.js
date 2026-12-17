@@ -1,8 +1,10 @@
-﻿(function () {
+﻿import { APP_CONFIG } from './config.js';
+
+(function () {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const EMOJI = { rock: '✊', paper: '✋', scissors: '✌️' };
-  const MOVES = ['rock', 'paper', 'scissors'];
+  const { emojis: EMOJI, moves: MOVES } = APP_CONFIG.ui;
+  const POLL_INTERVAL_MS = APP_CONFIG.viewer.pollIntervalMs;
   let sessionId = '';
   let timer = null;
   let busy = false;
@@ -120,7 +122,7 @@
     history.replaceState(null, '', url.toString());
     setStatus('Connecting...');
     refresh();
-    timer = setInterval(refresh, 1500);
+    timer = setInterval(refresh, POLL_INTERVAL_MS);
   }
 
   function init() {
