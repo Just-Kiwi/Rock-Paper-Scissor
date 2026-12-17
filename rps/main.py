@@ -38,6 +38,11 @@ def create_app(db_path=None, seed=None):
     def health():
         return {"status": "ok"}
 
+    @app.get("/v1/models", include_in_schema=False)
+    def v1_models():
+        # Benign response for local tools that probe OpenAI-compatible endpoints.
+        return {"object": "list", "data": []}
+
     @app.post("/api/sessions", status_code=201)
     def create_session(body: NewSession = NewSession()):
         if body.ai_kind not in AI_KINDS:
