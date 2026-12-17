@@ -20,7 +20,6 @@ This project includes:
 Open PowerShell in the project folder:
 
 ```powershell
-cd "C:\Shun Wei FYP\Github\Rock-Paper-Scissor"
 python -m venv .venv
 ```
 
@@ -41,16 +40,6 @@ If script execution is blocked, allow scripts for **this PowerShell window only*
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-python run.py
-```
-
-### Option C: Command Prompt (cmd)
-
-```cmd
-cd "C:\Shun Wei FYP\Github\Rock-Paper-Scissor"
-python -m venv .venv
-.venv\Scripts\activate.bat
 pip install -r requirements-dev.txt
 python run.py
 ```
@@ -159,7 +148,7 @@ python cli.py stats                     # totals for all players
 | `GET /api/ai-kinds` | List available AI strategies. |
 | `GET /health` | Health check (`{"status":"ok"}`). |
 
-## Configuration (centralized)
+## Configuration (centralised)
 
 This project now uses two config layers:
 
@@ -196,8 +185,8 @@ Notes:
 
 ### 2) Frontend tuning config (`static/config.js`)
 
-Edit `static/config.js` to change browser-side behavior in one place, including:
-- camera landmark drawing (connector line thickness, colors, dot radius)
+Edit `static/config.js` to change browser-side behaviour in one place, including:
+- camera landmark drawing (connector line thickness, colours, dot radius)
 - gesture confidence/stability/cooldown
 - MediaPipe model/wasm URLs
 - viewer polling interval
@@ -219,7 +208,7 @@ After changing `static/*.js`, do a hard refresh in the browser (`Ctrl+F5`) to av
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Current test suite: **26 tests** (game rules, AI learning behavior, input validation, restart/persistence, fair-play commit-first behavior, API/stats/export, and prediction/viewer endpoints).
+Current test suite: **26 tests** (game rules, AI learning behaviour, input validation, restart/persistence, fair-play commit-first behaviour, API/stats/export, and prediction/viewer endpoints).
 
 ## Docker (optional, not fully validated)
 
@@ -231,12 +220,23 @@ Then open `http://localhost:8000`. The compose file mounts `./data` to `/app/dat
 
 ## Project structure
 
+Folder names (kept as common conventions):
+- `rps/` = Python backend package named after the game (**R**ock-**P**aper-**S**cissors). Contains game/AI logic, API, DB, and backend config.
+- `static/` = frontend web files served by FastAPI (HTML/CSS/JS for the browser pages).
+
 ```text
-rps/ai.py     rules, predictors, and ensemble logic
-rps/db.py     SQLite storage and statistics
-rps/game.py   session/game service and AI state
-rps/main.py   FastAPI app and routes
-static/       player page + prediction viewer page
+rps/          Backend Python package (game/AI/API)
+  ai.py       rules, predictors, and ensemble logic
+  config.py   centralised backend/runtime config loader (.env defaults)
+  db.py       SQLite storage and statistics
+  game.py     session/game service and AI state
+  main.py     FastAPI app and routes
+static/       Frontend web files (served by FastAPI)
+  index.html  player page (Person 1)
+  app.js      player page logic
+  viewer.html prediction dashboard (Person 2)
+  viewer.js   viewer dashboard logic
+  config.js   centralised frontend tuning config
 cli.py        terminal client
 tests/        automated tests
 ```
