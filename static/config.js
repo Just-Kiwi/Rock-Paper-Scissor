@@ -21,6 +21,10 @@ export const APP_CONFIG = {
     stableFrames: 6,
     submitCooldownMs: 1500,
 
+    // Auto-lock: when a gesture stays stable long enough, submit it automatically.
+    autoLockEnabled: true,
+    autoLockDelayMs: 1200,
+
     // MediaPipe model/assets
     visionBundleUrl: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm',
     wasmRootUrl: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',

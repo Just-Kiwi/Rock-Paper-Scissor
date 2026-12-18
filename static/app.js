@@ -30,6 +30,9 @@
     lastCandidate: null,
     cooldownUntil: 0,
     drawingUtils: null,
+    autoLockDeadline: null,
+    autoLockMove: null,
+    autoLockArmed: true,
   };
 
   async function api(path, options) {
@@ -152,6 +155,33 @@
     lockBtn.textContent = busy ? 'Playing...' : 'Lock & play';
   }
 
+  function maybeAutoLockStableMove(move, score) {
+    if (!autoLockEnabled() || busy || !cam.running) return;
+    if (Date.now() < cam.cooldownUntil) {
+      setCameraDetection(move, score, 'Cooldown... show next sign after a moment.');
+      return;
+    }
+    if (!cam.autoLockArmed) {
+      setCameraDetection(move, score, 'Stable. Change hand sign (or toggle auto-lock) for next round.');
+      return;
+    }
+    if (cam.autoLockMove !== move || !cam.autoLockDeadline) {
+      cam.autoLockMove = move;
+      cam.autoLockDeadline = Date.now() + CAMERA.autoLockDelayMs;
+    }
+    const remainingMs = cam.autoLockDeadline - Date.now();
+    if (remainingMs > 0) {
+      const secs = (remainingMs / 1000).toFixed(1);
+      setCameraDetection(move, score, 'Stable. Auto-locking in ' + secs + 's... (or press Lock & play)');
+      return;
+    }
+    setCameraDetection(move, score, 'Auto-locking now...');
+    cam.autoLockArmed = false;
+    cam.autoLockDeadline = null;
+    cam.autoLockMove = null;
+    void play(move, 'camera');
+  }
+
   function setCameraStatus(text) { $('cameraStatus').textContent = text; }
   function setCameraDetection(move, confidence, note) {
     $('cameraDetected').textContent = move ? (EMOJI[move] + ' ' + move) : '-';
@@ -159,10 +189,23 @@
     $('cameraStability').textContent = note || 'Waiting...';
   }
 
+  function autoLockEnabled() {
+    const el = $('autoLock');
+    return el ? el.checked : !!CAMERA.autoLockEnabled;
+  }
+
+  function cancelAutoLock(move) {
+    cam.autoLockDeadline = null;
+    cam.autoLockMove = move || null;
+  }
+
   function resetCameraDetection() {
     cam.stableMove = null;
     cam.stableCount = 0;
     cam.lastCandidate = null;
+    cam.autoLockDeadline = null;
+    cam.autoLockMove = null;
+    cam.autoLockArmed = true;
     setCameraDetection(null, 0, 'Waiting...');
     updateCameraUI();
   }
@@ -286,6 +329,8 @@
 
     if (!top) {
       cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
+      cancelAutoLock(null);
+      cam.autoLockArmed = true;
       setCameraDetection(null, 0, cam.running ? 'No hand detected.' : 'Waiting...');
       updateCameraUI();
       return;
@@ -293,6 +338,8 @@
 
     if (!move) {
       cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
+      cancelAutoLock(null);
+      cam.autoLockArmed = true;
       const label = name ? name.replace(/_/g, ' ').toLowerCase() : 'unknown';
       setCameraDetection(null, score, 'Show rock/paper/scissors clearly (' + label + ').');
       updateCameraUI();
@@ -302,8 +349,21 @@
     if (cam.lastCandidate === move) cam.stableCount += 1; else { cam.lastCandidate = move; cam.stableCount = 1; }
     const stable = cam.stableCount >= STABLE_FRAMES;
     cam.stableMove = stable ? move : null;
-    const note = stable ? 'Stable. Ready to lock.' : ('Hold steady... ' + cam.stableCount + '/' + STABLE_FRAMES);
-    setCameraDetection(move, score, note);
+
+    if (!stable) {
+      cancelAutoLock(move);
+      setCameraDetection(move, score, 'Hold steady... ' + cam.stableCount + '/' + STABLE_FRAMES);
+      updateCameraUI();
+      return;
+    }
+
+    if (cam.autoLockMove && cam.autoLockMove !== move) {
+      cancelAutoLock(move);
+      cam.autoLockArmed = true;
+    }
+
+    setCameraDetection(move, score, autoLockEnabled() ? 'Stable. Preparing auto-lock...' : 'Stable. Ready to lock.');
+    maybeAutoLockStableMove(move, score);
     updateCameraUI();
   }
 
@@ -397,6 +457,9 @@
         cam.stableMove = null;
         cam.stableCount = 0;
         cam.lastCandidate = null;
+        cam.autoLockDeadline = null;
+        cam.autoLockMove = null;
+        cam.autoLockArmed = false; // require gesture to change/clear before auto-locking again
         setCameraDetection(null, 0, 'Move played. Show next sign...');
       }
     } catch (e) {
@@ -411,6 +474,9 @@
   async function lockCameraMove() {
     if (!cam.running || !cam.stableMove || busy) return;
     const move = cam.stableMove;
+    cam.autoLockArmed = false;
+    cam.autoLockDeadline = null;
+    cam.autoLockMove = null;
     await play(move, 'camera');
   }
 
@@ -455,6 +521,20 @@
       $('cameraStop').addEventListener('click', () => stopCamera());
       $('cameraLock').addEventListener('click', () => lockCameraMove().catch((e) => say(e.message)));
       $('showLandmarks').addEventListener('change', () => { if (!$('showLandmarks').checked) clearOverlay(); });
+      const autoLockToggle = $('autoLock');
+      if (autoLockToggle) {
+        autoLockToggle.checked = !!CAMERA.autoLockEnabled;
+        autoLockToggle.addEventListener('change', () => {
+          cam.autoLockDeadline = null;
+          cam.autoLockMove = null;
+          cam.autoLockArmed = true;
+          if (cam.running && cam.stableMove && !busy) {
+            handleDetectionResult({ gestures: [[{ categoryName: Object.keys(GESTURE_TO_MOVE).find(k => GESTURE_TO_MOVE[k] === cam.stableMove) || '', score: 1 }]] });
+          } else {
+            updateCameraUI();
+          }
+        });
+      }
       $('cameraVideo').addEventListener('loadedmetadata', syncOverlaySize);
       document.addEventListener('keydown', (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;

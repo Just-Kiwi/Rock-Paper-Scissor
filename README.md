@@ -105,11 +105,13 @@ After the server starts, open:
    - âœŠ `Closed_Fist` = rock
    - âœ‹ `Open_Palm` = paper
    - âœŒï¸ `Victory` = scissors
-4. Hold the sign until it becomes stable, then click **Lock & play**.
+4. Hold the sign steady until it becomes stable.
+5. **Auto-lock (default):** keep holding the same sign and it will auto-play after the countdown. You can also press **Lock & play** manually.
 
 Notes:
 - Hand detection runs **locally in your browser** (on-device). No video/images are uploaded to the backend.
 - The **Show landmark** toggle displays hand landmarks ("sticks") for debugging/visibility.
+- The **Auto-lock** toggle enables/disables automatic submission after a stable gesture.
 - Camera rounds are submitted to the same API with `source: "camera"`.
 - If camera/model loading fails (no camera, permission denied, or no internet for model assets), use buttons/keys `1,2,3`.
 
