@@ -1,91 +1,214 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RPS Prediction Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#F6F7F4; --ink:#17233B; --muted:#4A5568; --accent:#0B6E69; --card:#FDFDFB; --line:#D5DBD6; --soft:#DCEFEB; --warn:#9A3412; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; line-height:1.45; }
-  header, main { max-width:1100px; margin:0 auto; padding:0 24px; }
-  header { padding-top:20px; }
-  h1 { margin:0; font-size:28px; }
-  header p { margin:4px 0 0; color:var(--muted); }
-  main { display:grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:20px; padding-top:16px; padding-bottom:40px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .card { background:var(--card); border:2px solid var(--line); border-radius:16px; padding:16px 18px; margin-bottom:16px; }
-  .card h2 { margin:0 0 8px; font-size:18px; }
-  .small { color:var(--muted); font-size:14px; margin:4px 0; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
-  input, button { font:inherit; }
-  input { padding:8px 10px; border:2px solid var(--line); border-radius:10px; min-width:220px; }
-  button { background:var(--soft); color:var(--ink); border:0; border-radius:10px; padding:8px 14px; cursor:pointer; }
-  button.primary { background:var(--accent); color:#fff; }
-  .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--soft); font-size:13px; }
-  .big { font-size:34px; font-weight:700; margin:4px 0; }
-  .metric { font-size:16px; margin:4px 0; }
-  .prob-row { display:grid; grid-template-columns: 90px 1fr 52px; gap:8px; align-items:center; margin:8px 0; }
-  .track { background:#E7ECEA; border-radius:8px; height:14px; overflow:hidden; }
-  .fill { background:var(--accent); height:100%; width:0%; }
-  table { border-collapse:collapse; width:100%; font-size:14px; }
-  th, td { text-align:left; padding:5px 6px; border-bottom:1px solid var(--line); }
-  #msg { color:var(--warn); min-height:1.2em; }
-  code { background:#eef2f1; padding:1px 5px; border-radius:6px; }
+  :root{
+    --bg:#0b0f19; --panel:#111a2a; --panel2:#0f1726; --line:#26344d; --ink:#e8eefc; --muted:#9aa8c3;
+    --cyan:#00f0ff; --pink:#ff3d9a; --green:#39f59d; --amber:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--ink); font-family:Inter,"Segoe UI",Arial,sans-serif; line-height:1.45;
+    background:
+      radial-gradient(1000px 500px at 10% -10%, rgba(0,240,255,.12), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(255,61,154,.10), transparent 55%),
+      linear-gradient(180deg,#0b0f19 0%, #0a1220 100%);
+    min-height:100vh;
+  }
+  body:before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.25;
+    background-image:linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.05) 1px, transparent 1px);
+    background-size:36px 36px;
+  }
+  header,main{max-width:1320px; margin:0 auto; padding:0 20px; position:relative;}
+  header{padding-top:18px;}
+  .topbar{display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap;}
+  .brand{display:flex; gap:14px; align-items:center;}
+  .logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,rgba(0,240,255,.18),rgba(255,61,154,.18));border:1px solid rgba(0,240,255,.35);}
+  h1{margin:0;font-family:Orbitron,Inter,sans-serif;font-size:clamp(22px,3vw,34px);line-height:1.1;}
+  .subtitle{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:900px;}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(17,26,42,.85);border:1px solid var(--line);color:#cfe0ff;font-size:12px;}
+  .pill strong{color:var(--cyan);font-family:"JetBrains Mono",monospace;}
+  main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding-top:16px;padding-bottom:28px;}
+  @media (max-width:980px){main{grid-template-columns:1fr;}}
+  .card{background:linear-gradient(180deg,rgba(17,26,42,.92),rgba(12,18,30,.94));border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);}
+  .card h2{margin:0 0 10px;font-family:Orbitron,Inter,sans-serif;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#d7e6ff;}
+  .card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
+  .small{color:var(--muted);font-size:13px;margin:6px 0;}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  input,button{font:inherit;}
+  input{padding:10px 12px;border:1px solid #31445f;border-radius:10px;min-width:240px;background:#101a2b;color:var(--ink);}
+  .btn{border:1px solid var(--line);background:#162238;color:var(--ink);padding:9px 14px;border-radius:10px;cursor:pointer;}
+  .btn:hover{border-color:#3a5278;}
+  .btn-primary{background:linear-gradient(135deg,#00b8d4,#2563eb);border-color:#3ea6ff;color:white;}
+  .status-pill{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);color:#9ff8ff;font-size:12px;}
+  .big-pred{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 6px;}
+  .big-emoji{font-size:54px;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35));}
+  .big-move{font-family:Orbitron,Inter,sans-serif;font-size:30px;font-weight:800;margin:0;color:#dff7ff;}
+  .big-sub{color:var(--muted);font-size:13px;margin-top:4px;}
+  .metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;}
+  @media (max-width:640px){.metric-grid{grid-template-columns:1fr;}}
+  .metric{background:rgba(10,16,28,.55);border:1px solid #24324a;border-radius:14px;padding:12px;}
+  .metric .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+  .metric .value{margin-top:6px;font-size:20px;font-weight:700;font-family:"JetBrains Mono",monospace;}
+  .prob-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:10px 0;}
+  .track{height:12px;background:#0a1220;border:1px solid #26344d;border-radius:999px;overflow:hidden;}
+  .fill{height:100%;width:0%;background:linear-gradient(90deg,#00c6ff,#0072ff);transition:width .25s ease;}
+  .fill.alt{background:linear-gradient(90deg,#34d399,#00d4aa);}
+  .note{padding:10px 12px;border-radius:12px;background:rgba(255,61,154,.08);border:1px solid rgba(255,61,154,.25);color:#ffd3e8;font-size:13px;margin-top:10px;}
+  .signal-list{display:grid;gap:8px;}
+  .signal{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #22314a;font-size:14px;}
+  .signal:last-child{border-bottom:0;}
+  .signal .k{color:var(--muted);} .signal .v{font-weight:600;}
+  .history-log-wrap{max-height:260px;overflow:auto;margin-top:8px;border:1px solid #22314a;border-radius:12px;background:rgba(8,14,24,.45);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:8px 8px;border-bottom:1px solid #22314a;text-align:left;vertical-align:top;}
+  th{color:#9fb2d3;font-weight:600;position:sticky;top:0;background:#101a2b;z-index:1;}
+  .history-log-wrap tr:last-child td{border-bottom:0;}
+  .heatmap{display:grid;gap:8px;}
+  .hm-row{display:grid;grid-template-columns:90px repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;}
+  .hm-head{font-size:11px;color:#9fb2d3;text-transform:uppercase;letter-spacing:.05em;padding:4px 2px;}
+  .hm-move{display:flex;align-items:center;font-size:13px;color:#dbe7ff;font-weight:600;padding-left:4px;}
+  .hm-cell{border-radius:12px;border:1px solid #2a3a56;background:#0f1726;padding:10px 8px;text-align:center;min-height:62px;}
+  .hm-cell .pct{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;}
+  .hm-cell .cnt{font-size:10px;color:var(--muted);margin-top:4px;}
+  .hm-cell.hot{background:rgba(255,61,154,.18);border-color:rgba(255,61,154,.45);}
+  .hm-cell.warm{background:rgba(0,240,255,.10);border-color:rgba(0,240,255,.35);}
+  .hm-row.active .hm-move{color:#8ff7ff;}
+  .hm-row.active .hm-cell{box-shadow:inset 0 0 0 1px rgba(0,240,255,.12);}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;}
+  .legend span{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
+  .sw{width:12px;height:12px;border-radius:4px;border:1px solid #3a4f6d;background:#0f1726;}
+  .sw.warm{background:rgba(0,240,255,.2);border-color:rgba(0,240,255,.45);}
+  .sw.hot{background:rgba(255,61,154,.28);border-color:rgba(255,61,154,.55);}
+  .msg{color:#fda4af;min-height:1.2em;font-size:13px;}
+  a{color:#7dd3fc;}
+  code{background:#0d1626;padding:2px 6px;border-radius:6px;border:1px solid #22314a;font-family:"JetBrains Mono",monospace;font-size:12px;}
 </style>
 </head>
 <body>
 <header>
-  <h1>Prediction Dashboard (Person 2)</h1>
-  <p>Transparency view: shows what the AI predicts the player will do next, based on pre-existing patterns. The AI's own committed next move stays hidden.</p>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">??</div>
+      <div>
+        <h1>MIND READER PREDICTION DASHBOARD</h1>
+        <p class="subtitle">Person 2 view: live transparency into what the AI predicts the human will do next, based on observed patterns. The AI's committed next move is never shown.</p>
+      </div>
+    </div>
+    <div class="pill">Live polling <strong id="pollMs">-</strong></div>
+  </div>
 </header>
+
 <main>
   <section>
     <div class="card">
-      <h2>Session to watch</h2>
-      <div class="row">
-        <input id="sessionInput" placeholder="Session ID (e.g. abc12345)">
-        <button class="primary" id="watchBtn">Watch session</button>
-        <a href="/" target="_blank" rel="noopener"><button type="button">Open player page</button></a>
+      <div class="card-head">
+        <h2>Live Connection</h2>
+        <span class="status-pill" id="status">Idle</span>
       </div>
-      <p class="small">Tip: open this with <code>/viewer?session=&lt;SESSION_ID&gt;</code> from the player page.</p>
-      <p class="small">Status: <span class="pill" id="status">Idle</span> <span id="lastUpdated"></span></p>
-      <p id="msg" class="small"></p>
+      <p class="small">This dashboard follows the active player session on this local server.</p>
+      <p class="small">Open it from the player page link. Session details are hidden for this local demo view.</p>
+      <div class="row" style="margin-top:10px;">
+        <a href="/" target="_blank" rel="noopener"><button class="btn" type="button">Open player page</button></a>
+      </div>
+      <p class="small" id="lastUpdated">Last updated: -</p>
+      <p id="msg" class="msg"></p>
     </div>
 
     <div class="card">
-      <h2>Next-move prediction (model output)</h2>
-      <p class="small">For round <span id="nextRound">-</span> · Rounds played: <span id="roundsPlayed">0</span> · AI brain: <span id="aiKind">-</span></p>
-      <p class="big" id="predMove">-</p>
-      <p class="metric">Confidence: <strong id="predConf">-</strong></p>
-      <p class="metric">Trusted strategy: <strong id="trusted">-</strong></p>
-      <div id="probBars"></div>
-      <p class="small">This is the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed move.</p>
+      <div class="card-head">
+        <h2>Next Human-Move Prediction</h2>
+        <span class="pill">Round <strong id="nextRound">-</strong></span>
+      </div>
+      <div class="big-pred">
+        <div class="big-emoji" id="predEmoji">?</div>
+        <div>
+          <p class="big-move" id="predMove">Waiting for data</p>
+          <div class="big-sub">Predicted human move (not the AI's move)</div>
+        </div>
+      </div>
+
+      <div class="metric-grid">
+        <div class="metric"><div class="label">Confidence</div><div class="value" id="predConf">-</div></div>
+        <div class="metric"><div class="label">Trusted strategy</div><div class="value" id="trusted" style="font-size:14px;line-height:1.35;font-family:Inter,sans-serif;">-</div></div>
+        <div class="metric"><div class="label">Rounds played</div><div class="value" id="roundsPlayed">0</div></div>
+      </div>
+
+      <div style="margin-top:14px">
+        <div class="small" style="margin-bottom:8px;">Probability distribution (human next move)</div>
+        <div id="probBars"></div>
+      </div>
+
+      <div class="note">Transparency rule: this dashboard shows the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed next move.</div>
     </div>
 
     <div class="card">
-      <h2>Prediction signals (from patterns so far)</h2>
-      <p class="metric">Most played move: <strong id="mostPlayed">-</strong></p>
-      <p class="metric">Last human move: <strong id="lastHuman">-</strong></p>
-      <p class="metric">Last round result: <strong id="lastResult">-</strong></p>
-      <p class="metric">Current score (Human / AI / Draw): <strong id="score">0 / 0 / 0</strong></p>
+      <div class="card-head">
+        <h2>Pattern Signals</h2>
+        <span class="pill">AI brain <strong id="aiKind">-</strong></span>
+      </div>
+      <div class="signal-list">
+        <div class="signal"><span class="k">Most played move</span><span class="v" id="mostPlayed">-</span></div>
+        <div class="signal"><span class="k">Last human move</span><span class="v" id="lastHuman">-</span></div>
+        <div class="signal"><span class="k">Last round result</span><span class="v" id="lastResult">-</span></div>
+        <div class="signal"><span class="k">Score (Human / AI / Draw)</span><span class="v" id="score">0 / 0 / 0</span></div>
+      </div>
     </div>
   </section>
 
   <section>
     <div class="card">
-      <h2>Human move habits (observed pattern)</h2>
+      <div class="card-head">
+        <h2>Human Move Habits</h2>
+        <span class="pill">Observed totals</span>
+      </div>
       <div id="habitBars"></div>
     </div>
+
     <div class="card">
-      <h2>Recent rounds (actual outcomes)</h2>
-      <table>
-        <thead><tr><th>#</th><th>Human</th><th>AI</th><th>Result</th><th>Predicted human</th></tr></thead>
-        <tbody id="history"></tbody>
-      </table>
+      <div class="card-head">
+        <h2>Transition Heatmap</h2>
+        <span class="pill">After move ? next move</span>
+      </div>
+      <p class="small">Rows show the previous human move. Cells show what the human played next. This is calculated from real session history.</p>
+      <div class="heatmap" id="heatmap">
+        <div class="hm-row">
+          <div class="hm-head">Previous</div>
+          <div class="hm-head">Rock</div>
+          <div class="hm-head">Paper</div>
+          <div class="hm-head">Scissors</div>
+        </div>
+        <div id="heatmapRows"></div>
+      </div>
+      <div class="legend">
+        <span><span class="sw"></span>Low / none</span>
+        <span><span class="sw warm"></span>Common</span>
+        <span><span class="sw hot"></span>Dominant</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Recent Rounds</h2>
+        <span class="pill">Actual outcomes</span>
+      </div>
+      <div class="history-log-wrap" id="viewerHistoryWrap" style="max-height:260px">
+        <table>
+          <thead><tr><th>#</th><th>Human</th><th>AI</th><th>Result</th><th>Predicted human</th></tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 </main>
+
 <script type="module" src="/static/viewer.js"></script>
 </body>
 </html>

@@ -58,9 +58,11 @@ def create_app(db_path=None, seed=None):
             raise HTTPException(404, "Unknown session")
 
     @app.get("/api/sessions/{session_id}")
-    def session_state(session_id: str):
+    def session_state(session_id: str, recent: int = 10):
+        # recent is bounded by the service; this keeps the endpoint flexible for UI views.
+        recent = max(1, min(recent, 200))
         try:
-            return service.state(session_id)
+            return service.state(session_id, recent=recent)
         except KeyError:
             raise HTTPException(404, "Unknown session")
 

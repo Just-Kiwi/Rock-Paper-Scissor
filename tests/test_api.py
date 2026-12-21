@@ -66,6 +66,14 @@ def test_state_endpoint(client):
     assert state["habits"] == {"rock": 2, "paper": 1, "scissors": 0}
     assert len(state["recent"]) == 3
     assert sum(state["score"].values()) == 3
+    # Additive fields for dashboard visualisations (no AI committed move exposed).
+    assert state["transitions"]["rock"]["rock"] == 1
+    assert state["transitions"]["rock"]["paper"] == 1
+    assert state["transitions"]["paper"]["rock"] == 0
+
+    limited = client.get("/api/sessions/%s?recent=2" % sid).json()
+    assert len(limited["recent"]) == 2
+    assert [r["round"] for r in limited["recent"]] == [2, 3]
 
 
 def test_ai_learns_a_cycle_through_the_api(client):

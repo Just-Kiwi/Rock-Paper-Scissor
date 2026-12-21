@@ -106,19 +106,33 @@ class GameService:
             }
 
     def state(self, session_id, recent=10):
+        try:
+            recent_n = int(recent)
+        except (TypeError, ValueError):
+            recent_n = 10
+        recent_n = max(1, min(recent_n, 200))
+
         with self._lock:
             state = self._load(session_id)
             rounds = self.db.rounds_for(session_id)
+
         habits = Counter(r["human"] for r in rounds)
+        transitions = {m: {n: 0 for n in MOVES} for m in MOVES}
+        human_moves = [r["human"] for r in rounds]
+        for prev_move, next_move in zip(human_moves, human_moves[1:]):
+            if prev_move in transitions and next_move in transitions[prev_move]:
+                transitions[prev_move][next_move] += 1
+
         return {
             "session_id": session_id,
             "ai_kind": state.ai_kind,
             "rounds_played": state.round_no,
             "score": self._score(state),
             "habits": {m: habits.get(m, 0) for m in MOVES},
+            "transitions": transitions,
             "recent": [
                 {"round": r["round_no"], "human": r["human"], "ai": r["ai"], "result": r["result"],
                  "expected_human": r["predicted"]}
-                for r in rounds[-recent:]
+                for r in rounds[-recent_n:]
             ],
         }

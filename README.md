@@ -1,11 +1,11 @@
-﻿# Scissors-Paper-Stone vs AI (2-page web app + camera + CLI)
+﻿# Rock-Paper-Scissors vs AI (2-page web app + camera + CLI)
 
 An AI that learns your habits while you play Rock-Paper-Scissors.
 
 This project includes:
-- **Player page (Person 1):** play the game (buttons / keyboard / camera)
-- **Prediction dashboard (Person 2):** live read-only view of the model's next-move prediction and pattern signals
-- **FastAPI backend + SQLite logging**
+- **Player page (Person 1):** gamified arcade-style play screen (buttons / keyboard / camera), with score, streak, best-of-N match mode, round history, sound effects, and camera countdown/auto-lock.
+- **Prediction dashboard (Person 2):** live read-only gamified dashboard showing the model's next-move prediction and pattern signals (probabilities, habits, transition heatmap, recent rounds).
+- **FastAPI backend + SQLite logging** (server-side AI/game state is the source of truth).
 - **Terminal CLI client**
 
 ## Prerequisites
@@ -85,7 +85,7 @@ After the server starts, open:
 1. Person 1 opens the **Player page** (`/`) and starts playing.
 2. Person 1 copies the **viewer link** shown on the Player page (it includes the session ID).
 3. Person 2 opens that link in another tab/browser/device.
-4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns).
+4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns, transition heatmap).
 5. The AI's committed next move is **not** revealed on the viewer page (fair-play design).
 
 ## How to play (Player page)
@@ -99,21 +99,33 @@ After the server starts, open:
 
 ### Camera mode (browser hand-sign recognition)
 
-1. Open the Player page and click **Camera**.
-2. Click **Start camera** and allow browser camera permission.
-3. Show a clear hand sign:
-   - âœŠ `Closed_Fist` = rock
-   - âœ‹ `Open_Palm` = paper
-   - âœŒï¸ `Victory` = scissors
-4. Hold the sign steady until it becomes stable.
-5. **Auto-lock (default):** keep holding the same sign and it will auto-play after the countdown. You can also press **Lock & play** manually.
+The player page opens in **Webcam (Camera)** mode by default, with **Buttons / Keyboard** as the second option (configurable in `static/config.js`).
+
+1. On the Player page, click **Start camera** and allow browser camera permission.
+2. Show a clear hand sign:
+   - ✊ `Closed_Fist` = rock
+   - ✋ `Open_Palm` = paper
+   - ✌️ `Victory` = scissors
+3. Use one of these round flows:
+   - **Play round (countdown):** press **Play round** (or `Space`) for a 3-2-1-SHOOT countdown, then hold your sign at **SHOOT**.
+   - **Auto-lock (default):** hold a stable sign and it auto-plays after the configured delay.
 
 Notes:
-- Hand detection runs **locally in your browser** (on-device). No video/images are uploaded to the backend.
-- The **Show landmark** toggle displays hand landmarks ("sticks") for debugging/visibility.
+- By default the app selects webcam mode first but does **not** auto-start the camera on page load (`camera.autoStartOnLoad: false`), so there is no immediate permission prompt.
+- The **Start camera** button appears in the camera area for quick access; detection runs **locally in your browser** (on-device) and no video/images are uploaded to the backend.
+- The **Show landmark** toggle displays hand landmarks for debugging/visibility.
 - The **Auto-lock** toggle enables/disables automatic submission after a stable gesture.
+- During an active countdown, the countdown owns the round (auto-lock submission is paused to prevent double-submits).
 - Camera rounds are submitted to the same API with `source: "camera"`.
-- If camera/model loading fails (no camera, permission denied, or no internet for model assets), use buttons/keys `1,2,3`.
+- If camera/model loading fails (no camera, permission denied, or no internet for model assets), switch to **Buttons / Keyboard** and use buttons/keys `1,2,3`.
+
+### Gamified match features
+
+- **Scoreboard:** You / AI / Draws, rounds played, and AI win rate (decisive rounds).
+- **Streaks:** current win streak and best streak (session-based UI feedback).
+- **Best-of-N match mode:** default 10 rounds (configurable in `static/config.js`), with progress and end-of-match summary.
+- **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
+- **Fair-play indicator:** the player page shows that the AI move is locked before the round resolves, but it does **not** reveal the AI's committed move. Prediction details remain on the viewer dashboard.
 
 ## Play from the terminal (CLI)
 
@@ -143,7 +155,7 @@ python cli.py stats                     # totals for all players
 |---|---|
 | `POST /api/sessions` | Create a new session. Body: `{"ai_kind":"ensemble"}` (optional). |
 | `POST /api/sessions/{id}/moves` | Play a round. Body: `{"move":"rock","source":"button"}` (`source`: `button`, `camera`, `terminal`). |
-| `GET /api/sessions/{id}` | Session score, habits, and recent rounds. |
+| `GET /api/sessions/{id}?recent=10` | Session score, habits, recent rounds, and human move transitions (for visualisation). `recent` is optional (1-200). |
 | `GET /api/sessions/{id}/prediction` | Prediction transparency (Person 2): predicted **human** next move, confidence, probabilities, trusted strategy. Does **not** reveal the AI's committed next move. |
 | `GET /api/stats` | Aggregate stats across players. |
 | `GET /api/export.csv` | Export all logged rounds as CSV. |
@@ -152,7 +164,7 @@ python cli.py stats                     # totals for all players
 
 ## Configuration (centralised)
 
-This project now uses two config layers:
+This project uses two config layers:
 
 - **Backend/runtime settings:** `.env` (local) + `rps/config.py` (single loader/defaults source)
 - **Frontend tuning settings (browser):** `static/config.js`
@@ -188,17 +200,21 @@ Notes:
 ### 2) Frontend tuning config (`static/config.js`)
 
 Edit `static/config.js` to change browser-side behaviour in one place, including:
-- camera landmark drawing (connector line thickness, colours, dot radius)
-- gesture confidence/stability/cooldown
-- MediaPipe model/wasm URLs
-- viewer polling interval
-- key mappings / emojis / move labels
+
+- **UI:** key mappings, move labels/emojis, result labels/headlines
+- **Game (new):** `matchEnabled`, `defaultMatchRounds`, `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `revealDurationMs`
+- **Sound (new):** `enabledByDefault`, `storageKey`, `volume`
+- **Camera:** gesture mapping, confidence/stability/cooldown, auto-lock (`autoLockEnabled`, `autoLockDelayMs`)
+- **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
+- **Camera model/assets:** MediaPipe vision bundle/wasm/model URLs, delegate, video constraints
+- **Camera overlay:** connector/landmark colours, line width, radius
+- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap)
 
 Example: hand landmark connector thickness is controlled by:
 
 ```js
 overlay: {
-  connectorLineWidth: 30,
+  connectorLineWidth: 7,
 }
 ```
 
@@ -209,8 +225,6 @@ After changing `static/*.js`, do a hard refresh in the browser (`Ctrl+F5`) to av
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 ```
-
-Current test suite: **26 tests** (game rules, AI learning behaviour, input validation, restart/persistence, fair-play commit-first behaviour, API/stats/export, and prediction/viewer endpoints).
 
 ## Docker (optional, not fully validated)
 
@@ -248,4 +262,3 @@ tests/        automated tests
 - **Fair play:** the server chooses the AI's move for the next round before the human move is submitted.
 - **Transparency:** the viewer page shows the model's prediction of the human's next move (not the AI's hidden next move).
 - **Privacy:** no names, images, or video are stored. Camera recognition runs in the browser.
-
