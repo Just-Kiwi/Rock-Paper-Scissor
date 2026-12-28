@@ -83,9 +83,9 @@ After the server starts, open:
 ### Recommended 2-person demo flow
 
 1. Person 1 opens the **Player page** (`/`) and starts playing.
-2. Person 1 copies the **viewer link** shown on the Player page (it includes the session ID).
+2. Person 1 opens the **Person 2 dashboard** from the "Two Players" panel on the Player page (the link includes the session ID).
 3. Person 2 opens that link in another tab/browser/device.
-4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns, transition heatmap).
+4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns, transition heatmap) and can **switch the AI brain** (Ensemble / Markov-1 / Random baseline) — the player page follows the new session automatically.
 5. The AI's committed next move is **not** revealed on the viewer page (fair-play design).
 
 ## How to play (Player page)
@@ -124,6 +124,7 @@ Notes:
 - **Scoreboard:** You / AI / Draws, rounds played, and AI win rate (decisive rounds).
 - **Streaks:** current win streak and best streak (session-based UI feedback).
 - **Best-of-N match mode:** default 10 rounds (configurable in `static/config.js`), with progress and end-of-match summary.
+- **Auto-play match:** arm it in the controls row (with its own rounds selector) and the 3-2-1-SHOOT countdown rounds chain automatically; an arena `MATCH: X / N` badge and a round-aware countdown announce progress, and a full-screen summary ends the match.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
 - **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the Person 2 dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
 - **Last-round result:** win, loss and draw outcomes appear in the right-hand status panel, so the result never covers the webcam view.
@@ -228,14 +229,6 @@ After changing `static/*.js`, do a hard refresh in the browser (`Ctrl+F5`) to av
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-## Docker (optional, not fully validated)
-
-```bash
-docker compose up --build
-```
-
-Then open `http://localhost:8000`. The compose file mounts `./data` to `/app/data` so the SQLite DB persists on your machine.
-
 ## Project structure
 
 Folder names (kept as common conventions):
@@ -252,9 +245,10 @@ rps/          Backend Python package (game/AI/API)
 static/       Frontend web files (served by FastAPI)
   index.html  player page (Person 1)
   app.js      player page logic
-  viewer.html prediction dashboard (Person 2)
+  viewer.html prediction dashboard (Person 2, includes the AI-brain selector)
   viewer.js   viewer dashboard logic
   config.js   centralised frontend tuning config
+  theme.css   shared neon theme for both pages
 cli.py        terminal client
 tests/        automated tests
 ```

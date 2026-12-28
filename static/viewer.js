@@ -7,9 +7,23 @@
   const POLL_INTERVAL_MS = APP_CONFIG.viewer.pollIntervalMs;
   const RECENT_LIMIT = APP_CONFIG.viewer.recentLimit || 60;
   const RIBBON_LIMIT = APP_CONFIG.viewer.recentRibbonLimit || 12;
+  const BRAINS = APP_CONFIG.viewer.brains || [];
+  const BRAIN_BY_ID = Object.fromEntries(BRAINS.map((b) => [b.id, b]));
+  const SESSION_KEY = APP_CONFIG.storage.sessionKey;
+  const BRAIN_KEY = APP_CONFIG.storage.brainKey;
   let sessionId = '';
   let timer = null;
   let busy = false;
+  let stickyNote = ''; // persistent status note (e.g. "session switched") that survives polling
+
+  function brainLabel(kind) {
+    const brain = BRAIN_BY_ID[kind];
+    return brain ? brain.label : (kind || '-');
+  }
+  function brainDesc(kind) {
+    const brain = BRAIN_BY_ID[kind];
+    return brain ? brain.desc : 'Custom brain selected through the API.';
+  }
 
   function fmtMove(move) {
     if (!move) return '-';
@@ -18,8 +32,8 @@
   }
   function pct(v) { return Math.round((v || 0) * 100); }
 
-  async function api(path) {
-    const r = await fetch(path);
+  async function api(path, options) {
+    const r = await fetch(path, options);
     if (!r.ok) {
       let detail = 'HTTP ' + r.status;
       try { const j = await r.json(); if (j.detail) detail = typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail); } catch (e) {}
@@ -159,12 +173,13 @@
   function render(state, pred) {
     setText('nextRound', pred.next_round);
     setText('roundsPlayed', pred.rounds_played);
-    setText('aiKind', pred.ai_kind);
+    setText('aiKind', brainLabel(pred.ai_kind));
     setText('predMove', (LABELS && LABELS[pred.expected_human]) ? LABELS[pred.expected_human] : (pred.expected_human || '-'));
     setText('predEmoji', EMOJI[pred.expected_human] || '❔');
     setText('predConf', pct(pred.confidence) + '%');
     setText('trusted', pred.trusted_strategy || '-');
     renderBars('probBars', pred.probs || { rock: 0, paper: 0, scissors: 0 }, null);
+    syncBrainSelect(pred.ai_kind);
 
     const habits = state.habits || { rock: 0, paper: 0, scissors: 0 };
     const total = (habits.rock || 0) + (habits.paper || 0) + (habits.scissors || 0);
@@ -192,6 +207,59 @@
 
   function setText(id, value) { const el = $(id); if (el) el.textContent = String(value); }
 
+  // ---------- AI brain selector (Person 2 controls the model) ----------
+  function syncBrainSelect(kind) {
+    const sel = $('aiBrain');
+    if (!sel) return;
+    if (BRAIN_BY_ID[kind] && sel.value !== kind) sel.value = kind;
+    setText('aiBrainDesc', brainDesc(sel.value || kind));
+  }
+
+  async function switchBrain(kind) {
+    const brain = BRAIN_BY_ID[kind];
+    setStatus('Switching...');
+    setMsg('');
+    const created = await api('/api/sessions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ai_kind: kind }),
+    });
+    // Hand the new session (and brain choice) to the player page.
+    try {
+      localStorage.setItem(SESSION_KEY, created.session_id);
+      localStorage.setItem(BRAIN_KEY, kind);
+    } catch (e) { /* ignore storage errors */ }
+    startWatching(created.session_id);
+    stickyNote = 'New session started with ' + (brain ? brain.label : kind) + '. Score and history reset.';
+    setMsg(stickyNote);
+  }
+
+  function populateBrainSelect() {
+    const sel = $('aiBrain');
+    if (!sel) return;
+    sel.textContent = '';
+    for (const brain of BRAINS) {
+      const option = document.createElement('option');
+      option.value = brain.id;
+      option.textContent = brain.label;
+      sel.appendChild(option);
+    }
+    try {
+      const saved = localStorage.getItem(BRAIN_KEY);
+      if (saved && BRAIN_BY_ID[saved]) sel.value = saved;
+    } catch (e) { /* ignore */ }
+    setText('aiBrainDesc', brainDesc(sel.value));
+    sel.addEventListener('change', () => {
+      const kind = sel.value;
+      setText('aiBrainDesc', brainDesc(kind));
+      switchBrain(kind).catch((e) => {
+        setStatus('Error');
+        setMsg('Could not switch brain: ' + ((e && e.message) || e));
+        refresh();
+      });
+    });
+  }
+
   async function refresh() {
     if (!sessionId || busy) return;
     busy = true;
@@ -202,7 +270,7 @@
       ]);
       render(state, pred);
       setStatus('Live');
-      setMsg('');
+      setMsg(stickyNote);
     } catch (e) {
       setStatus('Error');
       setMsg((e && e.message) ? e.message : String(e));
@@ -230,6 +298,7 @@
   function init() {
     const poll = $('pollMs');
     if (poll) poll.textContent = (POLL_INTERVAL_MS / 1000).toFixed(1) + 's';
+    populateBrainSelect();
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get('session') || '';
     if (fromUrl) startWatching(fromUrl);

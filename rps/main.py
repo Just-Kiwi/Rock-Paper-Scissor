@@ -98,5 +98,14 @@ def create_app(db_path=None, seed=None):
     def viewer():
         return FileResponse(os.path.join(STATIC_DIR, "viewer.html"))
 
+    @app.middleware("http")
+    async def no_cache_static(request, call_next):
+        """Keep /static responses revalidating so browser edits show up on reload
+        (heuristic caching would otherwise serve stale JS/HTML during development)."""
+        response = await call_next(request)
+        if request.url.path.startswith("/static"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app

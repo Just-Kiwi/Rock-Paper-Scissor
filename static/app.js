@@ -173,26 +173,19 @@ import { APP_CONFIG } from './config.js';
   })();
 
   // ---------- Session / rendering ----------
+  const CURATED_BRAINS = (APP_CONFIG.viewer.brains || []).map((b) => b.id);
+  function currentBrain() {
+    try {
+      const saved = localStorage.getItem(APP_CONFIG.storage.brainKey);
+      if (saved && CURATED_BRAINS.includes(saved)) return saved;
+    } catch (e) { /* ignore */ }
+    return 'ensemble';
+  }
+
   function updateViewerLink() {
     const link = $('viewerLink');
     if (!link) return;
-    const href = sid ? ('/viewer?session=' + encodeURIComponent(sid)) : '/viewer';
-    link.href = href;
-    link.textContent = 'Open Person 2 dashboard';
-  }
-
-  let copyStatusTimer = null;
-  async function copyViewerLink() {
-    const href = sid ? (location.origin + '/viewer?session=' + encodeURIComponent(sid)) : (location.origin + '/viewer');
-    try {
-      await navigator.clipboard.writeText(href);
-      setText('copyStatus', 'Viewer link copied.');
-    } catch (e) {
-      setText('copyStatus', 'Copy failed. Link: ' + href);
-    }
-    // Fade the confirmation out so the row stays tidy.
-    if (copyStatusTimer) clearTimeout(copyStatusTimer);
-    copyStatusTimer = setTimeout(() => { setText('copyStatus', ''); copyStatusTimer = null; }, 2500);
+    link.href = sid ? ('/viewer?session=' + encodeURIComponent(sid)) : '/viewer';
   }
 
   function computeStreak(recentRoundsAsc) {
@@ -329,17 +322,34 @@ import { APP_CONFIG } from './config.js';
 
   function updateAutoMatchUI() {
     const enabled = autoMatchEnabled();
+    // Arena HUD badge (reference-style announcement): MATCH: played / total.
+    const badge = $('matchHudBadge');
+    if (badge) {
+      badge.classList.toggle('hidden', !enabled);
+      setText('matchHudRound', Math.min(ui.matchHistory.length, ui.matchLength));
+      setText('matchHudLength', ui.matchLength);
+    }
     const label = $('autoMatchLabel');
     if (label) label.textContent = `Auto-play ${ui.matchLength}-round match`;
-    const progress = $('autoMatchProgress');
-    if (progress) {
-      const nextRound = Math.min(ui.matchHistory.length + 1, ui.matchLength);
-      progress.textContent = `Round ${nextRound} / ${ui.matchLength}`;
-      progress.classList.toggle('hidden', !(enabled && mode === 'camera'));
-    }
+    const roundsSel = $('autoMatchRounds');
+    if (roundsSel && roundsSel.value !== String(ui.matchLength)) roundsSel.value = String(ui.matchLength);
     const playAgain = $('matchPlayAgain');
-    if (playAgain) playAgain.textContent = `Play ${ui.matchLength} More (Keep AI Brain)`;
+    if (playAgain) playAgain.textContent = `Play ${ui.matchLength} More`;
     updateCameraUI();
+  }
+
+  function populateAutoMatchRounds() {
+    const sel = $('autoMatchRounds');
+    if (!sel) return;
+    sel.textContent = '';
+    const opts = Array.isArray(GAME.matchRoundOptions) && GAME.matchRoundOptions.length ? GAME.matchRoundOptions : [GAME.defaultMatchRounds];
+    for (const n of [...new Set(opts.map((n) => clamp(parseInt(n, 10) || GAME.defaultMatchRounds, 1, 99)))].sort((a, b) => a - b)) {
+      const o = document.createElement('option');
+      o.value = String(n);
+      o.textContent = n + ' rounds';
+      sel.appendChild(o);
+    }
+    sel.value = String(clamp(ui.matchLength, 1, 99));
   }
 
   function scheduleAutoNext(delayMs) {
@@ -458,7 +468,7 @@ import { APP_CONFIG } from './config.js';
     const badge = $('aiLockBadge');
     if (!badge) return;
     if (busy || cam.countdownActive) {
-      badge.textContent = cam.countdownActive ? '⏳ ROUND IN PROGRESS' : '⏳ RESOLVING ROUND';
+      badge.textContent = cam.countdownActive ? '⌛ ROUND IN PROGRESS' : '⌛ RESOLVING ROUND';
       badge.className = 'px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/60 backdrop-blur-sm text-[10px] sm:text-xs font-bold tracking-wide text-amber-300';
     } else if (matchComplete()) {
       badge.textContent = '🏁 MATCH COMPLETE';
@@ -475,7 +485,7 @@ import { APP_CONFIG } from './config.js';
     const created = await api('/api/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ai_kind: $('aiKind').value || 'ensemble' }),
+      body: JSON.stringify({ ai_kind: currentBrain() }),
     });
     sid = created.session_id;
     store(sid);
@@ -483,8 +493,6 @@ import { APP_CONFIG } from './config.js';
     ui.streak = 0;
     ui.bestStreak = 0;
     ui.lastResult = null;
-    setText('copyStatus', '');
-    say('');
     toast('');
     resetBanner();
     await refresh();
@@ -780,7 +788,7 @@ import { APP_CONFIG } from './config.js';
     cam.lastVideoTime = -1;
     clearOverlay();
     resetCameraDetection();
-    setCameraStatus('Camera off.');
+    setCameraStatus('Camera off');
     setText('arenaStatus', 'Ready');
     updateCameraUI();
   }
@@ -789,7 +797,7 @@ import { APP_CONFIG } from './config.js';
     if (cam.recognizer) return cam.recognizer;
     if (cam.modelLoading) return cam.modelLoading;
     cam.modelLoading = (async () => {
-      setCameraStatus('Loading hand model...');
+      setCameraStatus('Loading model...');
       const vision = await import(CAMERA.visionBundleUrl);
       const { GestureRecognizer, FilesetResolver, DrawingUtils } = vision;
       const fileset = await FilesetResolver.forVisionTasks(CAMERA.wasmRootUrl);
@@ -920,7 +928,7 @@ import { APP_CONFIG } from './config.js';
     if (cam.running || cam.starting) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       say('Camera is not supported in this browser. Use the buttons or 1/2/3 keys instead.');
-      setCameraStatus('Camera not supported.');
+      setCameraStatus('Camera not supported');
       return;
     }
     cam.starting = true;
@@ -928,7 +936,7 @@ import { APP_CONFIG } from './config.js';
     updateCameraUI();
     try {
       await ensureModelLoaded();
-      setCameraStatus('Starting camera...');
+      setCameraStatus('Starting...');
       const stream = await navigator.mediaDevices.getUserMedia({ video: CAMERA.video, audio: false });
       if (!cam.starting && !cam.running) { // mode changed while awaiting
         stream.getTracks().forEach((t) => t.stop());
@@ -941,7 +949,7 @@ import { APP_CONFIG } from './config.js';
       syncOverlaySize();
       cam.running = true;
       cam.starting = false;
-      setCameraStatus('Camera on. Show your hand sign.');
+      setCameraStatus('Camera on');
       setText('arenaStatus', 'Camera live');
       resetCameraDetection();
       stopCameraLoop();
@@ -1023,7 +1031,11 @@ import { APP_CONFIG } from './config.js';
         void text.offsetWidth;
         text.classList.add('animate-pop');
       }
-      if (label) label.textContent = isShoot ? 'Now!' : 'Get ready';
+      if (label) {
+        label.textContent = isShoot
+          ? 'Now!'
+          : (autoMatchEnabled() ? `Round ${Math.min(ui.matchHistory.length + 1, ui.matchLength)} of ${ui.matchLength}` : 'Get ready');
+      }
       if (hint) hint.textContent = isShoot ? 'Show your sign now' : 'Hold your sign steady at SHOOT';
       if (overlay) overlay.classList.remove('hidden');
 
@@ -1091,7 +1103,7 @@ import { APP_CONFIG } from './config.js';
       if (opts.autoStartCamera && !cam.running && !cam.starting) {
         void startCamera();
       } else {
-        setCameraStatus(cam.running ? 'Camera on. Show your hand sign.' : 'Camera off. Press Start camera.');
+        setCameraStatus(cam.running ? 'Camera on' : 'Camera off');
         updateCameraUI();
       }
     }
@@ -1116,26 +1128,14 @@ import { APP_CONFIG } from './config.js';
     try {
       SoundFX.init();
       populateMatchOptions();
+      populateAutoMatchRounds();
       renderMatch();
-
-      const kinds = await api('/api/ai-kinds');
-      const select = $('aiKind');
-      select.textContent = '';
-      for (const kind of kinds.ai_kinds) {
-        const option = document.createElement('option');
-        option.value = kind;
-        option.textContent = kind;
-        select.appendChild(option);
-      }
-      select.value = 'ensemble';
-      select.addEventListener('change', () => newSession().catch((e) => say(e.message)));
 
       document.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => {
         SoundFX.unlock();
         play(b.dataset.move, mode === 'camera' ? 'camera' : 'button');
       }));
       $('newPlayer').addEventListener('click', () => { SoundFX.unlock(); newSession().catch((e) => say(e.message)); });
-      $('copyViewerLink').addEventListener('click', () => copyViewerLink());
       $('modeButtons').addEventListener('click', () => setMode('buttons'));
       $('modeCamera').addEventListener('click', () => setMode('camera'));
       $('cameraStart').addEventListener('click', () => { SoundFX.unlock(); startCamera(); });
@@ -1166,6 +1166,7 @@ import { APP_CONFIG } from './config.js';
             updateAutoMatchUI();
             if (matchComplete()) { showMatchComplete(); return; }
             if (cam.running && mode === 'camera' && !busy && !cam.countdownActive) {
+              toast(`Auto-play ${ui.matchLength}-round match armed — press START MATCH (Space).`, 'good');
               scheduleAutoNext(350);
             } else if (!cam.running) {
               toast('Start the camera to begin the auto-play match.', '');
@@ -1174,6 +1175,15 @@ import { APP_CONFIG } from './config.js';
             stopAutoMatch();
             updateAutoMatchUI();
           }
+        });
+      }
+
+      const autoMatchRounds = $('autoMatchRounds');
+      if (autoMatchRounds) {
+        autoMatchRounds.addEventListener('change', () => {
+          ui.matchLength = clamp(parseInt(autoMatchRounds.value, 10) || GAME.defaultMatchRounds, 1, 99);
+          renderMatch(); // also re-syncs the Match Mode card + labels
+          updateLockBadge();
         });
       }
 
@@ -1201,11 +1211,32 @@ import { APP_CONFIG } from './config.js';
       if (matchLength) {
         matchLength.addEventListener('change', () => {
           ui.matchLength = clamp(parseInt(matchLength.value, 10) || GAME.defaultMatchRounds, 1, 99);
-          renderMatch();
+          renderMatch(); // also re-syncs the auto-play rounds selector + labels
           updateLockBadge();
         });
       }
       $('resetMatch').addEventListener('click', () => { resetMatch(false); });
+
+      // Person 2 may start a new session (different AI brain) on the dashboard;
+      // adopt it when this page regains focus (plus a light poll as a fallback
+      // so both sides stay in sync even if focus events are missed).
+      const adoptExternalSession = async () => {
+        const savedSession = stored();
+        if (!savedSession || savedSession === sid) return;
+        sid = savedSession;
+        ui.matchHistory = [];
+        ui.streak = 0;
+        ui.bestStreak = 0;
+        ui.lastResult = null;
+        resetBanner();
+        updateLockBadge();
+        try { await refresh(); } catch (e) { /* server may not know it yet */ }
+        renderMatch();
+        toast('Person 2 switched the session — following it now.', 'good');
+      };
+      window.addEventListener('focus', () => { adoptExternalSession(); });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) adoptExternalSession(); });
+      setInterval(() => { adoptExternalSession(); }, 3000);
 
       $('cameraVideo').addEventListener('loadedmetadata', syncOverlaySize);
       document.addEventListener('keydown', (event) => {

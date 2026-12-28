@@ -80,6 +80,11 @@
         min-height: 0;
         max-height: 100%;
       }
+      /* Keep every right-hand panel visible without internal scrolling. */
+      .fit-main { grid-template-rows: minmax(0, 1fr); }
+      .fit-aside { gap: 4px; }
+      .fit-aside > .glass-card { padding-top: 8px !important; padding-bottom: 8px !important; }
+      #historyRibbon { min-height: 36px !important; }
     }
   </style>
 </head>
@@ -174,6 +179,9 @@
             </div>
 
             <div class="flex items-center gap-2 flex-wrap justify-end">
+              <div id="matchHudBadge" class="hidden px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/40 backdrop-blur-sm">
+                <span class="text-[10px] sm:text-xs font-bold tracking-wide text-cyan-200">MATCH: <span id="matchHudRound" class="text-white font-mono">0</span> / <span id="matchHudLength" class="text-white font-mono">10</span></span>
+              </div>
               <div id="aiLockBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/50 backdrop-blur-sm">
                 <span class="text-[10px] sm:text-xs font-bold tracking-wide text-emerald-300">🔒 AI MOVE LOCKED</span>
               </div>
@@ -192,27 +200,24 @@
           </div>
         </div>
 
-        <!-- Controls under arena -->
+        <!-- Controls under arena (single top-aligned row; wraps on narrow windows) -->
         <div class="glass-card rounded-2xl p-3 shrink-0">
-          <div class="flex justify-end mb-2">
-            <div class="flex gap-1 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60">
-              <button id="modeCamera" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent" aria-pressed="true" type="button">
-                <span aria-hidden="true">📷</span><span>Webcam</span>
-              </button>
-              <button id="modeButtons" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
-                <span aria-hidden="true">⌨️</span><span>Keyboard</span>
-              </button>
-            </div>
-          </div>
-
           <div id="cameraControls">
-            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-xs text-slate-200" id="cameraStatus">Camera off. Press Start camera.</span>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-xs text-slate-200" id="cameraStatus">Camera off</span>
               <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="showLandmarks" type="checkbox" class="accent-cyan-400" checked> Show landmarks</label>
               <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoLock" type="checkbox" class="accent-cyan-400" checked> Auto-lock when stable</label>
               <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoMatch" type="checkbox" class="accent-cyan-400"> <span id="autoMatchLabel">Auto-play 10-round match</span></label>
-              <span id="autoMatchProgress" class="hidden text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">Round 1 / 10</span>
-              <div class="flex flex-wrap gap-2 ml-auto">
+              <select id="autoMatchRounds" class="bg-slate-950/70 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-slate-200" aria-label="Rounds per auto-play match"></select>
+              <div class="flex gap-1 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60 ml-auto">
+                <button id="modeCamera" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent" aria-pressed="true" type="button">
+                  <span aria-hidden="true">📷</span><span>Webcam</span>
+                </button>
+                <button id="modeButtons" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
+                  <span aria-hidden="true">⌨️</span><span>Keyboard</span>
+                </button>
+              </div>
+              <div class="flex flex-wrap gap-2">
                 <button id="playRoundBtn" class="btn-neon btn-cyan px-4 py-2 rounded-xl font-extrabold tracking-wide text-xs sm:text-sm min-w-[150px]" type="button">PLAY ROUND (SPACE)</button>
                 <button id="cameraStart" class="btn-neon btn-dark px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm" type="button">Start camera</button>
                 <button id="cameraStop" class="btn-neon px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button" disabled>Stop camera</button>
@@ -269,7 +274,7 @@
             </div>
           </div>
 
-          <div class="mt-2.5">
+          <div class="mt-2">
             <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
               <span>AI win rate (decisive rounds)</span>
               <span id="aiWinRate" class="font-mono text-pink-300">0%</span>
@@ -336,40 +341,32 @@
         </div>
 
         <div class="glass-card rounded-2xl px-3 py-2 shrink-0">
-          <details>
-            <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between gap-2">
-              <span>Tools &amp; transparency</span>
-              <span class="text-[10px] font-mono text-slate-500">optional</span>
-            </summary>
-            <div class="mt-2.5 space-y-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <a id="viewerLink" href="/viewer" target="_blank" rel="noopener" class="btn-neon btn-dark px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2">Open Person 2 dashboard</a>
-                <button id="copyViewerLink" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button">Copy link</button>
-                <span id="copyStatus" class="text-[11px] text-emerald-300"></span>
-              </div>
-              <p class="text-[11px] text-slate-500">Person 2 view shows prediction transparency (human next-move patterns). It never reveals the AI's committed move.</p>
-              <div class="pt-2 border-t border-slate-800/80">
-                <label class="block text-[11px] text-slate-400 mb-1">AI brain (advanced)</label>
-                <select id="aiKind" class="w-full bg-slate-950/70 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200"></select>
-                <p class="text-[11px] text-slate-500 mt-1.5">Session <code id="sidDev" class="text-slate-300">-</code> · <a href="/docs" target="_blank" rel="noopener" class="text-cyan-300 underline">API docs</a> · <a href="/api/export.csv" class="text-cyan-300 underline">CSV</a></p>
-              </div>
-            </div>
-          </details>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h2 class="font-display text-xs font-bold tracking-widest text-cyan-300 uppercase">Two Players</h2>
+            <span class="text-[10px] font-mono text-slate-500">Person 2 transparency</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a id="viewerLink" href="/viewer" target="_blank" rel="noopener" class="btn-neon btn-cyan px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide">Open dashboard</a>
+            <p class="text-[11px] text-slate-400 flex-1 min-w-[180px]">Person 2 sees what the AI predicts you will play next — never the AI's committed move. The AI brain is chosen on the dashboard.</p>
+          </div>
+          <p class="text-[10px] text-slate-500 mt-1 border-t border-slate-800 pt-1">Session <code id="sidDev" class="text-slate-300">-</code> · <a href="/docs" target="_blank" rel="noopener" class="text-cyan-300 underline">API docs</a> · <a href="/api/export.csv" class="text-cyan-300 underline">CSV</a></p>
         </div>
       </aside>
     </main>
   </div>
 
   <!-- Full-viewport match results announcement -->
-  <div id="matchCompleteOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/88 backdrop-blur-md p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="matchResultHeadline">
-    <p id="matchCompleteEyebrow" class="font-mono text-xs uppercase tracking-[0.3em] text-cyan-300 mb-3">10-ROUND MATCH COMPLETE</p>
-    <h2 id="matchResultHeadline" class="font-display font-black text-4xl sm:text-6xl text-white mb-4">Draw</h2>
-    <p id="matchFinalTally" class="text-base sm:text-xl text-slate-200 mb-2">You 0 - 0 AI · Ties 0</p>
-    <p id="matchFinalNote" class="text-xs sm:text-sm text-slate-400 mb-7 max-w-md">Person 2 can view prediction transparency on the dashboard.</p>
-    <div class="flex flex-wrap gap-3 justify-center">
-      <button id="matchPlayAgain" type="button" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl text-sm font-extrabold tracking-wide">Play 10 More (Keep AI Brain)</button>
-      <button id="matchResetVisitor" type="button" class="btn-neon btn-dark px-5 py-2.5 rounded-xl text-sm font-semibold border-pink-400/50 text-pink-200 hover:border-pink-400/80">Reset for Next Visitor</button>
-      <button id="matchDismiss" type="button" class="btn-neon px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800/70 border border-slate-600/60 text-slate-200">Dismiss</button>
+  <div id="matchCompleteOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/92 backdrop-blur-lg p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="matchResultHeadline">
+    <div class="rounded-3xl bg-slate-950/70 border border-cyan-400/15 shadow-2xl px-10 py-8 max-w-2xl">
+      <p id="matchCompleteEyebrow" class="font-mono text-xs uppercase tracking-[0.3em] text-cyan-300 mb-3">10-ROUND MATCH COMPLETE</p>
+      <h2 id="matchResultHeadline" class="font-display font-black text-4xl sm:text-6xl text-white mb-4">Draw</h2>
+      <p id="matchFinalTally" class="text-base sm:text-xl text-slate-200 mb-2">You 0 - 0 AI · Ties 0</p>
+      <p id="matchFinalNote" class="text-xs sm:text-sm text-slate-400 mb-7">Person 2 can view prediction transparency on the dashboard.</p>
+      <div class="flex flex-wrap gap-3 justify-center">
+        <button id="matchPlayAgain" type="button" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl text-sm font-extrabold tracking-wide">Play 10 More</button>
+        <button id="matchResetVisitor" type="button" class="btn-neon btn-dark px-5 py-2.5 rounded-xl text-sm font-semibold border-pink-400/50 text-pink-200 hover:border-pink-400/80">Reset for Next Visitor</button>
+        <button id="matchDismiss" type="button" class="btn-neon px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800/70 border border-slate-600/60 text-slate-200">Dismiss</button>
+      </div>
     </div>
   </div>
 

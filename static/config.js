@@ -4,6 +4,8 @@
 export const APP_CONFIG = {
   storage: {
     sessionKey: 'rps_session_id',
+    // AI brain chosen by Person 2 on the dashboard; the player page follows it.
+    brainKey: 'rps_ai_kind',
   },
 
   ui: {
@@ -96,10 +98,10 @@ export const APP_CONFIG = {
     // No glow/shadow so the skeleton stays clear without covering the user's hand.
     overlay: {
       connectorColor: '#00E5A8',
-      connectorLineWidth: 4,
+      connectorLineWidth: 3,
       landmarkColor: '#FFFA72',
       landmarkLineWidth: 1,
-      landmarkRadius: 3.5,
+      landmarkRadius: 3,
     },
   },
 
@@ -109,5 +111,12 @@ export const APP_CONFIG = {
     recentLimit: 60,
     // Compact "Last N" history ribbon (reference-style).
     recentRibbonLimit: 12,
+    // Curated AI brains shown in the dashboard selector (backend offers more
+    // kinds via /api/ai-kinds; these three tell the full showcase story).
+    brains: [
+      { id: 'ensemble', label: 'Ensemble (recommended)', desc: 'Runs frequency + pattern models and trusts whichever predicts you best right now.' },
+      { id: 'markov1', label: 'Pattern: last move (Markov-1)', desc: 'Predicts your next move from your last move — exactly the heatmap below.' },
+      { id: 'random', label: 'Random (fairness baseline)', desc: 'Pure chance — about 33% AI win rate. Proves the AI is not cheating.' },
+    ],
   },
 };
