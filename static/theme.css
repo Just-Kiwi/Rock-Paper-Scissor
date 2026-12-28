@@ -85,7 +85,6 @@ body {
   .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
   .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
   .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-  .fit-arena { flex: 1; min-height: 0 !important; }
   .fit-aside { overflow-y: auto; scrollbar-width: none; }
   .fit-aside::-webkit-scrollbar { width: 0; }
 }

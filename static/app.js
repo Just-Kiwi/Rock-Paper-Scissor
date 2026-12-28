@@ -55,6 +55,7 @@ import { APP_CONFIG } from './config.js';
     lastDetectedMove: null,
     lastDetectedScore: 0,
     lastDetectedAt: 0,
+    arenaRatio: 0,
   };
 
   // Auto-play match state (camera countdown rounds chained automatically).
@@ -704,6 +705,15 @@ import { APP_CONFIG } from './config.js';
     if (!video || !canvas) return { canvas, w: 0, h: 0 };
     const w = video.videoWidth || 0;
     const h = video.videoHeight || 0;
+    if (w && h) {
+      // Track the camera's real aspect ratio so the arena shows the full feed
+      // width (no side crop from object-cover).
+      const ratio = w / h;
+      if (Math.abs(ratio - (cam.arenaRatio || 0)) > 0.001) {
+        cam.arenaRatio = ratio;
+        document.documentElement.style.setProperty('--arena-ar', String(ratio));
+      }
+    }
     if (w && h && (canvas.width !== w || canvas.height !== h)) {
       canvas.width = w;
       canvas.height = h;

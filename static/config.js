@@ -84,10 +84,11 @@ export const APP_CONFIG = {
     numHands: 1,
     delegate: 'GPU',
 
-    // getUserMedia video constraints
+    // getUserMedia video constraints (16:9 wide FOV like the reference, so
+    // hand gestures stay in frame).
     video: {
       facingMode: 'user',
-      width: { ideal: 960 },
+      width: { ideal: 1280 },
       height: { ideal: 720 },
     },
 
