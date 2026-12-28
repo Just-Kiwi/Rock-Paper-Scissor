@@ -15,7 +15,6 @@ import { APP_CONFIG } from './config.js';
   const FINGERTIP_IDS = new Set([4, 8, 12, 16, 20]);
   const MIN_CONFIDENCE = CAMERA.minConfidence;
   const STABLE_FRAMES = CAMERA.stableFrames;
-  const SUBMIT_COOLDOWN_MS = CAMERA.submitCooldownMs;
   const $ = (id) => document.getElementById(id);
 
   let sid = null;
@@ -45,11 +44,7 @@ import { APP_CONFIG } from './config.js';
     stableMove: null,
     stableCount: 0,
     lastCandidate: null,
-    cooldownUntil: 0,
     drawingUtils: null,
-    autoLockDeadline: null,
-    autoLockMove: null,
-    autoLockArmed: true,
     countdownActive: false,
     countdownTimer: null,
     lastDetectedMove: null,
@@ -264,22 +259,26 @@ import { APP_CONFIG } from './config.js';
     if (!GAME.matchEnabled) { card.classList.add('hidden'); return; }
     card.classList.remove('hidden');
 
-    const len = clamp(parseInt(ui.matchLength, 10) || GAME.defaultMatchRounds, 1, 99);
+    const len = clamp(parseInt(ui.matchLength, 10) || 0, 0, 99); // 0 = endless
     ui.matchLength = len;
-    const played = Math.min(ui.matchHistory.length, len);
+    const endless = len === 0;
+    const played = endless ? ui.matchHistory.length : Math.min(ui.matchHistory.length, len);
     const humanWins = ui.matchHistory.filter((r) => r.result === 'human').length;
     const aiWins = ui.matchHistory.filter((r) => r.result === 'ai').length;
     const draws = ui.matchHistory.filter((r) => r.result === 'draw').length;
 
-    setText('matchStatusPill', `Best of ${len}`);
-    setText('matchProgressText', `${played} / ${len} rounds`);
+    setText('matchStatusPill', endless ? 'Endless' : `Best of ${len}`);
+    setText('matchProgressText', endless ? `${played} played` : `${played} / ${len} rounds`);
     setText('matchScoreText', `You ${humanWins} - ${aiWins} AI`);
     const seg = $('matchSegments');
     if (seg) {
       seg.textContent = '';
-      for (let i = 0; i < len; i++) {
+      // Endless mode shows a rolling window of the most recent rounds.
+      const segCount = endless ? Math.min(12, Math.max(8, played)) : len;
+      const tail = endless ? ui.matchHistory.slice(-segCount) : ui.matchHistory;
+      for (let i = 0; i < segCount; i++) {
         const d = document.createElement('div');
-        const r = ui.matchHistory[i];
+        const r = endless ? tail[i] : ui.matchHistory[i];
         let cls = 'flex-1 h-2.5 rounded-full bg-slate-800 border border-slate-700';
         if (r && r.result === 'human') cls = 'flex-1 h-2.5 rounded-full bg-emerald-400/80 border border-emerald-300/50';
         if (r && r.result === 'ai') cls = 'flex-1 h-2.5 rounded-full bg-pink-400/80 border border-pink-300/50';
@@ -290,7 +289,9 @@ import { APP_CONFIG } from './config.js';
     }
 
     let summary = `Draws in match: ${draws}.`;
-    if (played >= len) {
+    if (endless) {
+      summary = `Endless play — keep going, or press “Reset match” to clear the tally. Draws: ${draws}.`;
+    } else if (played >= len) {
       if (humanWins > aiWins) summary = `Match complete: You win ${humanWins}-${aiWins}. Press “Reset match” or “New player”.`;
       else if (aiWins > humanWins) summary = `Match complete: AI wins ${aiWins}-${humanWins}. Press “Reset match” or “New player”.`;
       else summary = `Match complete: It is a tie ${humanWins}-${aiWins} (draws ${draws}).`;
@@ -302,7 +303,8 @@ import { APP_CONFIG } from './config.js';
   }
 
   function matchComplete() {
-    return GAME.matchEnabled && ui.matchHistory.length >= ui.matchLength;
+    // ui.matchLength === 0 means endless play: the match never locks.
+    return GAME.matchEnabled && ui.matchLength > 0 && ui.matchHistory.length >= ui.matchLength;
   }
 
   function autoMatchEnabled() {
@@ -322,34 +324,43 @@ import { APP_CONFIG } from './config.js';
 
   function updateAutoMatchUI() {
     const enabled = autoMatchEnabled();
+    const endless = ui.matchLength === 0;
     // Arena HUD badge (reference-style announcement): MATCH: played / total.
     const badge = $('matchHudBadge');
     if (badge) {
       badge.classList.toggle('hidden', !enabled);
-      setText('matchHudRound', Math.min(ui.matchHistory.length, ui.matchLength));
-      setText('matchHudLength', ui.matchLength);
+      setText('matchHudRound', ui.matchHistory.length);
+      setText('matchHudLength', endless ? '∞' : ui.matchLength);
     }
     const label = $('autoMatchLabel');
-    if (label) label.textContent = `Auto-play ${ui.matchLength}-round match`;
+    if (label) label.textContent = endless ? 'Auto-play endless match' : `Auto-play ${ui.matchLength}-round match`;
     const roundsSel = $('autoMatchRounds');
     if (roundsSel && roundsSel.value !== String(ui.matchLength)) roundsSel.value = String(ui.matchLength);
     const playAgain = $('matchPlayAgain');
-    if (playAgain) playAgain.textContent = `Play ${ui.matchLength} More`;
+    if (playAgain) playAgain.textContent = `Play ${ui.matchLength || 10} More`;
     updateCameraUI();
+  }
+
+  function roundsOptions() {
+    const opts = Array.isArray(GAME.matchRoundOptions) && GAME.matchRoundOptions.length ? GAME.matchRoundOptions : [];
+    return [0, ...[...new Set(opts.map((n) => clamp(parseInt(n, 10) || 10, 1, 99)))].sort((a, b) => a - b)];
+  }
+
+  function roundsOptionText(n) {
+    return n === 0 ? 'Endless' : n + ' rounds';
   }
 
   function populateAutoMatchRounds() {
     const sel = $('autoMatchRounds');
     if (!sel) return;
     sel.textContent = '';
-    const opts = Array.isArray(GAME.matchRoundOptions) && GAME.matchRoundOptions.length ? GAME.matchRoundOptions : [GAME.defaultMatchRounds];
-    for (const n of [...new Set(opts.map((n) => clamp(parseInt(n, 10) || GAME.defaultMatchRounds, 1, 99)))].sort((a, b) => a - b)) {
+    for (const n of roundsOptions()) {
       const o = document.createElement('option');
       o.value = String(n);
-      o.textContent = n + ' rounds';
+      o.textContent = roundsOptionText(n);
       sel.appendChild(o);
     }
-    sel.value = String(clamp(ui.matchLength, 1, 99));
+    sel.value = String(clamp(parseInt(ui.matchLength, 10) || 0, 0, 99));
   }
 
   function scheduleAutoNext(delayMs) {
@@ -579,13 +590,9 @@ import { APP_CONFIG } from './config.js';
       await refresh();
 
       if (source === 'camera') {
-        cam.cooldownUntil = Date.now() + SUBMIT_COOLDOWN_MS;
         cam.stableMove = null;
         cam.stableCount = 0;
         cam.lastCandidate = null;
-        cam.autoLockDeadline = null;
-        cam.autoLockMove = null;
-        cam.autoLockArmed = false; // require gesture change before next auto-lock
         setCameraDetection(null, 0, 'Move played. Show next sign...');
       }
 
@@ -638,7 +645,7 @@ import { APP_CONFIG } from './config.js';
       roundBtn.disabled = !canRound;
       roundBtn.textContent = cam.countdownActive
         ? 'Countdown...'
-        : (autoMatchEnabled() ? `START ${ui.matchLength}-ROUND MATCH (SPACE)` : 'PLAY ROUND (SPACE)');
+        : (autoMatchEnabled() ? 'START AUTOPLAY (SPACE)' : 'PLAY ROUND (SPACE)');
     }
 
     if (overlay) {
@@ -679,23 +686,10 @@ import { APP_CONFIG } from './config.js';
     }
   }
 
-  function autoLockEnabled() {
-    const el = $('autoLock');
-    return el ? el.checked : !!CAMERA.autoLockEnabled;
-  }
-
-  function cancelAutoLock(move) {
-    cam.autoLockDeadline = null;
-    cam.autoLockMove = move || null;
-  }
-
   function resetCameraDetection() {
     cam.stableMove = null;
     cam.stableCount = 0;
     cam.lastCandidate = null;
-    cam.autoLockDeadline = null;
-    cam.autoLockMove = null;
-    cam.autoLockArmed = true;
     cam.lastDetectedMove = null;
     cam.lastDetectedScore = 0;
     cam.lastDetectedAt = 0;
@@ -825,35 +819,6 @@ import { APP_CONFIG } from './config.js';
     return cam.modelLoading;
   }
 
-  function maybeAutoLockStableMove(move, score) {
-    if (cam.countdownActive || auto.active) return; // countdown / auto-play owns the round
-    if (!autoLockEnabled() || busy || !cam.running || matchComplete()) return;
-    if (Date.now() < cam.cooldownUntil) {
-      setCameraDetection(move, score, 'Cooldown... show next sign after a moment.');
-      return;
-    }
-    if (!cam.autoLockArmed) {
-      setCameraDetection(move, score, 'Stable. Change hand sign (or toggle auto-lock) for next round.');
-      return;
-    }
-    if (cam.autoLockMove !== move || !cam.autoLockDeadline) {
-      cam.autoLockMove = move;
-      cam.autoLockDeadline = Date.now() + CAMERA.autoLockDelayMs;
-    }
-    const remainingMs = cam.autoLockDeadline - Date.now();
-    if (remainingMs > 0) {
-      const secs = (remainingMs / 1000).toFixed(1);
-      setCameraDetection(move, score, 'Stable. Auto-locking in ' + secs + 's... (or press Lock & play)');
-      return;
-    }
-    setCameraDetection(move, score, 'Auto-locking now...');
-    cam.autoLockArmed = false;
-    cam.autoLockDeadline = null;
-    cam.autoLockMove = null;
-    SoundFX.lock();
-    void play(move, 'camera');
-  }
-
   function handleDetectionResult(result) {
     const gestures = result && result.gestures && result.gestures[0];
     const top = gestures && gestures[0];
@@ -869,8 +834,6 @@ import { APP_CONFIG } from './config.js';
 
     if (!top) {
       cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
-      cancelAutoLock(null);
-      cam.autoLockArmed = true;
       setCameraDetection(null, 0, cam.running ? 'No hand detected.' : 'Waiting...');
       updateCameraUI();
       return;
@@ -878,8 +841,6 @@ import { APP_CONFIG } from './config.js';
 
     if (!move) {
       cam.stableMove = null; cam.stableCount = 0; cam.lastCandidate = null;
-      cancelAutoLock(null);
-      cam.autoLockArmed = true;
       const label = name ? name.replace(/_/g, ' ').toLowerCase() : 'unknown';
       setCameraDetection(null, score, 'Show rock/paper/scissors clearly (' + label + ').');
       updateCameraUI();
@@ -891,20 +852,13 @@ import { APP_CONFIG } from './config.js';
     cam.stableMove = stable ? move : null;
 
     if (!stable) {
-      cancelAutoLock(move);
       setCameraDetection(move, score, 'Hold steady... ' + cam.stableCount + '/' + STABLE_FRAMES);
       updateCameraUI();
       return;
     }
 
-    if (cam.autoLockMove && cam.autoLockMove !== move) {
-      cancelAutoLock(move);
-      cam.autoLockArmed = true;
-    }
-
-    const status = cam.countdownActive ? 'Stable. Hold for SHOOT...' : (autoLockEnabled() ? 'Stable. Preparing auto-lock...' : 'Stable. Ready to lock.');
+    const status = cam.countdownActive ? 'Stable. Hold for SHOOT...' : 'Stable. Ready — press PLAY ROUND or arm auto-play.';
     setCameraDetection(move, score, status);
-    if (!cam.countdownActive) maybeAutoLockStableMove(move, score);
     updateCameraUI();
   }
 
@@ -955,7 +909,6 @@ import { APP_CONFIG } from './config.js';
       stopCameraLoop();
       cam.rafId = requestAnimationFrame(detectLoop);
       updateCameraUI();
-      if (auto.active && autoMatchEnabled()) scheduleAutoNext(350);
     } catch (e) {
       cam.starting = false;
       cam.running = false;
@@ -1000,13 +953,11 @@ import { APP_CONFIG } from './config.js';
     if (mode !== 'camera') return;
     if (cam.countdownActive || busy) return;
     if (matchComplete()) { showMatchComplete(); return; }
-    if (!cam.running) { toast('Start the camera first. Auto-lock also works when the camera is running.', 'warn'); return; }
-    if (autoMatchEnabled()) auto.active = true;
+    if (!cam.running) { toast('Start the camera first, then press PLAY ROUND.', 'warn'); return; }
+    if (autoMatchEnabled()) auto.active = true; // the pressed START AUTOPLAY officially begins the chain
 
     SoundFX.unlock();
     cam.countdownActive = true;
-    cam.autoLockDeadline = null;
-    cam.autoLockMove = null;
     updateLockBadge();
     updateCameraUI();
 
@@ -1113,15 +1064,13 @@ import { APP_CONFIG } from './config.js';
     const sel = $('matchLength');
     if (!sel) return;
     sel.textContent = '';
-    const opts = Array.isArray(GAME.matchRoundOptions) && GAME.matchRoundOptions.length ? GAME.matchRoundOptions : [GAME.defaultMatchRounds];
-    const unique = [...new Set(opts.concat([GAME.defaultMatchRounds]).map((n) => clamp(parseInt(n, 10) || 10, 1, 99)))].sort((a,b) => a-b);
-    for (const n of unique) {
+    for (const n of roundsOptions()) {
       const o = document.createElement('option');
       o.value = String(n);
-      o.textContent = String(n) + ' rounds';
+      o.textContent = roundsOptionText(n);
       sel.appendChild(o);
     }
-    sel.value = String(clamp(parseInt(ui.matchLength, 10) || GAME.defaultMatchRounds, 1, 99));
+    sel.value = String(clamp(parseInt(ui.matchLength, 10) || 0, 0, 99));
   }
 
   async function start() {
@@ -1146,34 +1095,25 @@ import { APP_CONFIG } from './config.js';
       $('showLandmarks').addEventListener('change', () => { if (!$('showLandmarks').checked) clearOverlay(); });
       $('soundToggle').addEventListener('click', () => SoundFX.toggle());
 
-      const autoLockToggle = $('autoLock');
-      if (autoLockToggle) {
-        autoLockToggle.checked = !!CAMERA.autoLockEnabled;
-        autoLockToggle.addEventListener('change', () => {
-          cam.autoLockDeadline = null;
-          cam.autoLockMove = null;
-          cam.autoLockArmed = true;
-          updateCameraUI();
-        });
-      }
-
       const autoMatchToggle = $('autoMatch');
       if (autoMatchToggle) {
+        // The checkbox only ARMS auto-play; the match starts when the user
+        // presses START AUTOPLAY (Space) — never on checkbox change.
         autoMatchToggle.addEventListener('change', () => {
           if (autoMatchToggle.checked) {
             auto.active = true;
             SoundFX.unlock();
             updateAutoMatchUI();
             if (matchComplete()) { showMatchComplete(); return; }
-            if (cam.running && mode === 'camera' && !busy && !cam.countdownActive) {
-              toast(`Auto-play ${ui.matchLength}-round match armed — press START MATCH (Space).`, 'good');
-              scheduleAutoNext(350);
-            } else if (!cam.running) {
-              toast('Start the camera to begin the auto-play match.', '');
+            if (cam.running && mode === 'camera') {
+              toast('Auto-play armed — press START AUTOPLAY (Space).', 'good');
+            } else {
+              toast('Auto-play armed — start the camera, then press START AUTOPLAY (Space).', 'good');
             }
           } else {
             stopAutoMatch();
             updateAutoMatchUI();
+            toast('Auto-play off.', '');
           }
         });
       }
@@ -1181,7 +1121,8 @@ import { APP_CONFIG } from './config.js';
       const autoMatchRounds = $('autoMatchRounds');
       if (autoMatchRounds) {
         autoMatchRounds.addEventListener('change', () => {
-          ui.matchLength = clamp(parseInt(autoMatchRounds.value, 10) || GAME.defaultMatchRounds, 1, 99);
+          // 0 = endless
+          ui.matchLength = clamp(parseInt(autoMatchRounds.value, 10) || 0, 0, 99);
           renderMatch(); // also re-syncs the Match Mode card + labels
           updateLockBadge();
         });
@@ -1194,10 +1135,9 @@ import { APP_CONFIG } from './config.js';
         hideMatchComplete();
         resetMatch(true);
         if (autoMatchToggle) autoMatchToggle.checked = true;
-        auto.active = true;
+        auto.active = true; // armed; the user presses START AUTOPLAY to begin
         updateAutoMatchUI();
-        if (cam.running && mode === 'camera') scheduleAutoNext(350);
-        else toast('Start the camera to begin the next match.', '');
+        toast('Auto-play armed — press START AUTOPLAY (Space).', 'good');
       });
       const matchResetVisitor = $('matchResetVisitor');
       if (matchResetVisitor) matchResetVisitor.addEventListener('click', () => {
@@ -1210,7 +1150,8 @@ import { APP_CONFIG } from './config.js';
       const matchLength = $('matchLength');
       if (matchLength) {
         matchLength.addEventListener('change', () => {
-          ui.matchLength = clamp(parseInt(matchLength.value, 10) || GAME.defaultMatchRounds, 1, 99);
+          // 0 = endless
+          ui.matchLength = clamp(parseInt(matchLength.value, 10) || 0, 0, 99);
           renderMatch(); // also re-syncs the auto-play rounds selector + labels
           updateLockBadge();
         });

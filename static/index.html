@@ -202,22 +202,21 @@
 
         <!-- Controls under arena (single top-aligned row; wraps on narrow windows) -->
         <div class="glass-card rounded-2xl p-3 shrink-0">
-          <div id="cameraControls">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div class="flex gap-1 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60 shrink-0">
+              <button id="modeCamera" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent" aria-pressed="true" type="button">
+                <span aria-hidden="true">📷</span><span>Webcam</span>
+              </button>
+              <button id="modeButtons" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
+                <span aria-hidden="true">⌨️</span><span>Keyboard</span>
+              </button>
+            </div>
+            <div id="cameraControls" class="flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0">
               <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-xs text-slate-200" id="cameraStatus">Camera off</span>
               <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="showLandmarks" type="checkbox" class="accent-cyan-400" checked> Show landmarks</label>
-              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoLock" type="checkbox" class="accent-cyan-400" checked> Auto-lock when stable</label>
-              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoMatch" type="checkbox" class="accent-cyan-400"> <span id="autoMatchLabel">Auto-play 10-round match</span></label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoMatch" type="checkbox" class="accent-cyan-400"> <span id="autoMatchLabel">Auto-play endless match</span></label>
               <select id="autoMatchRounds" class="bg-slate-950/70 border border-slate-700 rounded-lg px-1.5 py-1 text-xs text-slate-200" aria-label="Rounds per auto-play match"></select>
-              <div class="flex gap-1 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60 ml-auto">
-                <button id="modeCamera" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent" aria-pressed="true" type="button">
-                  <span aria-hidden="true">📷</span><span>Webcam</span>
-                </button>
-                <button id="modeButtons" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
-                  <span aria-hidden="true">⌨️</span><span>Keyboard</span>
-                </button>
-              </div>
-              <div class="flex flex-wrap gap-2">
+              <div class="flex flex-wrap gap-2 ml-auto">
                 <button id="playRoundBtn" class="btn-neon btn-cyan px-4 py-2 rounded-xl font-extrabold tracking-wide text-xs sm:text-sm min-w-[150px]" type="button">PLAY ROUND (SPACE)</button>
                 <button id="cameraStart" class="btn-neon btn-dark px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm" type="button">Start camera</button>
                 <button id="cameraStop" class="btn-neon px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button" disabled>Stop camera</button>

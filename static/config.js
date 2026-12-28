@@ -30,7 +30,8 @@ export const APP_CONFIG = {
   game: {
     // Best-of-N match mode. Set enabled to false to hide match flow.
     matchEnabled: true,
-    defaultMatchRounds: 10,
+    // 0 = endless play (default): the tally keeps counting and play never locks.
+    defaultMatchRounds: 0,
     matchRoundOptions: [5, 10, 15],
     // Milestone streak banner (every N wins in a row).
     streakCelebrationEvery: 3,
@@ -60,12 +61,6 @@ export const APP_CONFIG = {
     gestureColors: { rock: '#ff007f', paper: '#00ff9d', scissors: '#00f0ff' },
     minConfidence: 0.6,
     stableFrames: 6,
-    submitCooldownMs: 1500,
-
-    // Auto-lock: when a gesture stays stable long enough, submit it automatically.
-    // During an active countdown, countdown owns the round and auto-lock submission is paused.
-    autoLockEnabled: true,
-    autoLockDelayMs: 1200,
 
     // Start camera/model automatically on page load when camera mode is the default.
     // false = select webcam mode first but wait for "Start camera" (no immediate permission prompt).
