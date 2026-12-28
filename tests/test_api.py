@@ -159,7 +159,8 @@ def test_website_and_docs_are_served(client):
     assert client.get("/").status_code == 200
     assert "Scissors" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/theme.css").status_code == 200
     assert client.get("/viewer").status_code == 200
-    assert "Prediction Dashboard" in client.get("/viewer").text
+    assert "Mind Reader Dashboard" in client.get("/viewer").text
     assert client.get("/static/viewer.js").status_code == 200
     assert client.get("/docs").status_code == 200

@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Play rock-paper-scissors against an adaptive AI that locks its move before you throw — webcam hand gestures or keyboard." />
   <title>Rock Paper Scissors: Beat the Mind Reader</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -18,77 +17,23 @@
             sans: ['Inter', 'sans-serif'],
             mono: ['JetBrains Mono', 'monospace'],
           },
-          colors: {
-            obsidian: '#0b0f19',
-            panel: '#111827',
-            cyanBrand: '#00f0ff',
-            magentaBrand: '#ff007f',
-            emeraldBrand: '#00ff9d',
-          }
         }
       }
     }
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/theme.css" />
   <style>
-    :root { --bg-obsidian:#0b0f19; --cyan:#00f0ff; --magenta:#ff007f; --emerald:#00ff9d; }
-    html, body { min-height: 100%; }
-    body {
-      margin: 0;
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-obsidian);
-      background-image:
-        radial-gradient(1200px 600px at 12% -10%, rgba(0, 240, 255, 0.14), transparent 55%),
-        radial-gradient(900px 500px at 92% 0%, rgba(255, 0, 127, 0.10), transparent 55%),
-        linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      color: #e2e8f0;
-      overflow-x: hidden;
-    }
-    .font-display { font-family: 'Orbitron', sans-serif; }
-    .glass-card {
-      background: rgba(15, 23, 42, 0.74);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(0, 240, 255, 0.18);
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255,255,255,0.04);
-    }
-    .glass-card-magenta {
-      background: rgba(15, 23, 42, 0.76);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 0, 127, 0.20);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.04);
-    }
-    .glow-cyan-text { text-shadow: 0 0 10px rgba(0, 240, 255, 0.72), 0 0 22px rgba(0, 240, 255, 0.32); }
-    .glow-magenta-text { text-shadow: 0 0 10px rgba(255, 0, 127, 0.72), 0 0 22px rgba(255, 0, 127, 0.30); }
-    .glow-emerald-text { text-shadow: 0 0 10px rgba(0, 255, 157, 0.65), 0 0 20px rgba(0, 255, 157, 0.25); }
-    .btn-neon {
-      transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
-      will-change: transform;
-    }
-    .btn-neon:hover:not(:disabled) { transform: translateY(-1px) scale(1.01); }
-    .btn-neon:active:not(:disabled) { transform: translateY(0px) scale(0.99); }
-    .btn-neon:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.6); }
-    .btn-cyan {
-      background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
-      box-shadow: 0 0 16px rgba(0, 198, 255, 0.42);
-      color: #041018;
-      border: 1px solid rgba(103, 232, 249, 0.55);
-    }
-    .btn-cyan:hover:not(:disabled) { box-shadow: 0 0 22px rgba(0, 198, 255, 0.72), 0 0 36px rgba(0, 114, 255, 0.28); }
-    .btn-dark {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.30);
-      color: #dffcff;
-    }
-    .btn-dark:hover:not(:disabled) { border-color: rgba(0, 240, 255, 0.68); box-shadow: 0 0 12px rgba(0, 240, 255, 0.20); }
+    /* Player-page specifics (shared primitives live in theme.css). */
     .btn-manual {
       background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.96) 100%);
       border: 1px solid rgba(148, 163, 184, 0.28);
-      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
     }
     .btn-manual:hover:not(:disabled) { border-color: rgba(0, 240, 255, 0.72); box-shadow: 0 0 16px rgba(0, 240, 255, 0.20); transform: translateY(-2px); }
+    .btn-manual:focus-visible { outline: 2px solid rgba(0, 240, 255, 0.7); outline-offset: 2px; }
     .scanline-overlay {
       pointer-events: none;
       background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 2px, transparent 4px);
@@ -103,15 +48,6 @@
       opacity: 0.34;
     }
     .mirror-video { transform: scaleX(-1); }
-    @keyframes popIn {
-      0% { transform: scale(0.86); opacity: 0; }
-      60% { transform: scale(1.04); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop { animation: popIn 0.32s ease-out; }
-    .custom-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
-    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 999px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.32); border-radius: 999px; }
     .mode-active {
       background: rgba(0,240,255,0.16) !important;
       color:#9ffcff !important;
@@ -125,17 +61,6 @@
       border: 1px solid rgba(71, 85, 105, 0.55);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-    }
-
-    /* Fit the whole game in one screen on desktop (no page scroll). */
-    @media (min-width: 1280px) and (min-height: 620px) {
-      html, body { height: 100%; overflow: hidden; }
-      .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
-      .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
-      .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-      .fit-arena { flex: 1; min-height: 0 !important; }
-      .fit-aside { overflow-y: auto; scrollbar-width: none; }
-      .fit-aside::-webkit-scrollbar { width: 0; }
     }
   </style>
 </head>
@@ -169,7 +94,7 @@
       </div>
     </header>
 
-    <div id="toast" class="hidden"></div>
+    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
     <main class="fit-main mt-3 grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
       <!-- LEFT / MAIN ARENA -->
@@ -184,7 +109,7 @@
               <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-2xl mb-2 shadow-[0_0_20px_rgba(0,240,255,0.15)]">📷</div>
               <h3 class="font-display text-base sm:text-lg text-white font-bold mb-1">Start your webcam</h3>
               <p id="cameraLaunchText" class="text-xs text-slate-400 max-w-md mb-3">Webcam mode is ready. Start the camera when you want to play with hand gestures.</p>
-              <button id="cameraStartOverlay" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl font-extrabold tracking-wide text-sm" type="button">START CAMERA</button>
+              <button id="cameraStartOverlay" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl font-extrabold tracking-wide text-sm" type="button">Start camera</button>
               <p class="text-[10px] text-slate-500 mt-2">Runs on your device. No video is uploaded.</p>
             </div>
           </div>
@@ -241,7 +166,7 @@
           </div>
 
           <!-- Countdown overlay -->
-          <div id="countdownOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-4 text-center pointer-events-none">
+          <div id="countdownOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-4 text-center pointer-events-none" role="status" aria-live="assertive">
             <p id="countdownLabel" class="font-display text-[10px] tracking-[0.32em] text-slate-300/85 uppercase mb-2">Get ready</p>
             <p id="countdownText" class="font-display font-black text-6xl sm:text-7xl xl:text-8xl text-cyan-300 glow-cyan-text tracking-widest animate-pop">3</p>
             <p id="countdownHint" class="mt-2 text-xs text-slate-200/85">Hold your sign steady at SHOOT</p>
@@ -417,7 +342,7 @@
   </div>
 
   <!-- Full-viewport match results announcement -->
-  <div id="matchCompleteOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/88 backdrop-blur-md p-6 text-center">
+  <div id="matchCompleteOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/88 backdrop-blur-md p-6 text-center" role="dialog" aria-modal="true" aria-labelledby="matchResultHeadline">
     <p id="matchCompleteEyebrow" class="font-mono text-xs uppercase tracking-[0.3em] text-cyan-300 mb-3">10-ROUND MATCH COMPLETE</p>
     <h2 id="matchResultHeadline" class="font-display font-black text-4xl sm:text-6xl text-white mb-4">Draw</h2>
     <p id="matchFinalTally" class="text-base sm:text-xl text-slate-200 mb-2">You 0 - 0 AI · Ties 0</p>

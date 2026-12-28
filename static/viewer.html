@@ -3,11 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RPS Prediction Dashboard</title>
+  <meta name="description" content="Live transparency dashboard: what the AI predicts the human will play next. The AI's committed move is never shown.">
+  <title>Person 2 · Mind Reader Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -22,35 +21,23 @@
       },
     };
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/theme.css">
   <style>
-    :root{ --bg:#0b0f19; --line:#26344d; --cyan:#00f0ff; --pink:#ff3d9a; }
-    *{box-sizing:border-box}
-    body{
-      margin:0; color:#e8eefc; font-family:Inter,"Segoe UI",Arial,sans-serif; line-height:1.45;
-      background:
-        radial-gradient(1000px 500px at 10% -10%, rgba(0,240,255,.12), transparent 60%),
-        radial-gradient(900px 500px at 100% 0%, rgba(255,61,154,.10), transparent 55%),
-        linear-gradient(180deg,#0b0f19 0%, #0a1220 100%);
-      min-height:100vh;
-    }
-    body:before{
-      content:""; position:fixed; inset:0; pointer-events:none; opacity:.22;
-      background-image:linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.05) 1px, transparent 1px);
-      background-size:36px 36px;
-    }
-    .font-display{font-family:Orbitron,sans-serif;}
-    .glass-card{background:rgba(15,23,42,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(0,240,255,.16);box-shadow:0 8px 32px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);}
-    .glow-magenta{text-shadow:0 0 12px rgba(255,0,127,.7);}
-    .glow-cyan{text-shadow:0 0 12px rgba(0,240,255,.6);}
+    /* Dashboard specifics (shared primitives live in theme.css). */
     .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(17,26,42,.85);border:1px solid #26344d;color:#cfe0ff;font-size:12px;}
     .pill strong{color:var(--cyan);font-family:"JetBrains Mono",monospace;}
     .status-pill{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);color:#9ff8ff;font-size:12px;}
-    .btn{border:1px solid #31445f;background:#162238;color:#e8eefc;padding:9px 14px;border-radius:10px;cursor:pointer;font:inherit;}
+    .btn{border:1px solid #31445f;background:#162238;color:#e8eefc;padding:9px 14px;border-radius:10px;cursor:pointer;font:inherit;display:inline-block;text-decoration:none;}
     .btn:hover{border-color:#4a6a96;}
     .small{color:#9aa8c3;font-size:13px;margin:6px 0;}
+    .label-gap{margin-bottom:8px;}
     .metric{background:rgba(10,16,28,.55);border:1px solid #24324a;border-radius:14px;padding:12px;}
     .metric .label{font-size:11px;color:#9aa8c3;text-transform:uppercase;letter-spacing:.06em;}
     .metric .value{margin-top:6px;font-size:20px;font-weight:700;font-family:"JetBrains Mono",monospace;}
+    .value-sm{font-size:14px;line-height:1.35;font-family:Inter,sans-serif;}
     .prob-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:10px 0;}
     .track{height:12px;background:#0a1220;border:1px solid #26344d;border-radius:999px;overflow:hidden;}
     .fill{height:100%;width:0%;background:linear-gradient(90deg,#00c6ff,#0072ff);transition:width .25s ease;}
@@ -62,17 +49,11 @@
     .msg{color:#fda4af;min-height:1.2em;font-size:13px;}
     a{color:#7dd3fc;}
     .heatmap-cell{transition:background-color .4s ease,border-color .4s ease,transform .25s ease;}
-    .custom-scroll::-webkit-scrollbar{height:6px;}
-    .custom-scroll::-webkit-scrollbar-track{background:rgba(15,23,42,.6);border-radius:999px;}
-    .custom-scroll::-webkit-scrollbar-thumb{background:rgba(0,240,255,.35);border-radius:999px;}
 
-    /* Fit the whole dashboard in one screen on desktop (no page scroll). */
+    /* Compact the dashboard so it fits one screen on desktop (extends theme.css). */
     @media (min-width: 1280px) and (min-height: 620px) {
-      html, body { height: 100%; overflow: hidden; }
-      .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
       .page-shell > header { padding-top: 10px !important; padding-bottom: 10px !important; }
-      .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
-      .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+      .fit-col { overflow-y: auto; scrollbar-width: none; }
       .fit-col > * + * { margin-top: 0 !important; }
       .fit-col::-webkit-scrollbar { width: 0; }
       .glass-card { padding: 10px 12px !important; }
@@ -101,7 +82,7 @@
       </div>
       <div class="flex items-center gap-2 flex-wrap">
         <div class="pill">Live polling <strong id="pollMs">-</strong></div>
-        <a href="/" target="_blank" rel="noopener"><button class="btn" type="button">Open player page</button></a>
+        <a class="btn" href="/" target="_blank" rel="noopener">Open player page</a>
       </div>
     </header>
 
@@ -114,7 +95,7 @@
           </div>
           <p class="small">This dashboard follows the active player session on this local server. Open it from the player page link.</p>
           <p class="small" id="lastUpdated">Last updated: -</p>
-          <p id="msg" class="msg"></p>
+          <p id="msg" class="msg" role="status" aria-live="polite"></p>
         </div>
 
         <div class="glass-card rounded-2xl p-4">
@@ -122,7 +103,7 @@
             <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase">Next Human-Move Prediction</h2>
             <span class="pill">Round <strong id="nextRound">-</strong></span>
           </div>
-          <div class="flex items-center gap-4 flex-wrap mt-2">
+          <div class="flex items-center gap-4 flex-wrap mt-2" aria-live="polite">
             <div class="text-5xl sm:text-6xl" id="predEmoji">?</div>
             <div>
               <p class="font-display text-2xl sm:text-3xl font-black text-cyan-100 m-0" id="predMove">Waiting for data</p>
@@ -131,11 +112,11 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
             <div class="metric"><div class="label">Confidence</div><div class="value" id="predConf">-</div></div>
-            <div class="metric"><div class="label">Trusted strategy</div><div class="value" id="trusted" style="font-size:14px;line-height:1.35;font-family:Inter,sans-serif;">-</div></div>
+            <div class="metric"><div class="label">Trusted strategy</div><div class="value value-sm" id="trusted">-</div></div>
             <div class="metric"><div class="label">Rounds played</div><div class="value" id="roundsPlayed">0</div></div>
           </div>
           <div class="mt-4">
-            <div class="small" style="margin-bottom:8px;">Probability distribution (human next move)</div>
+            <div class="small label-gap">Probability distribution (human next move)</div>
             <div id="probBars"></div>
           </div>
           <div class="note">Transparency rule: this dashboard shows the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed next move.</div>
@@ -177,14 +158,14 @@
           </div>
 
           <div class="mt-3">
-            <div class="grid grid-cols-4 gap-1.5 mb-1.5 text-center items-end">
+            <div class="grid grid-cols-4 gap-1.5 mb-1.5 text-center items-end" aria-hidden="true">
               <div class="text-[10px] font-mono text-slate-500 text-left pl-1 leading-tight">PREV ↓ / NEXT →</div>
               <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✊ Rock</div>
               <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✋ Paper</div>
               <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✌️ Sciss.</div>
             </div>
 
-            <div id="markovMatrixBody" class="flex flex-col gap-1.5">
+            <div id="markovMatrixBody" class="flex flex-col gap-1.5" aria-label="Markov chain matrix: probability of next move given previous move">
               <div id="row-rock" class="grid grid-cols-4 gap-1.5 items-center rounded-xl p-0.5 transition-all">
                 <div class="text-xs font-semibold text-slate-200 pl-2 flex items-center gap-1"><span>✊</span><span>Rock</span></div>
                 <div id="cell-rock-rock" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>

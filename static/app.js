@@ -177,9 +177,10 @@ import { APP_CONFIG } from './config.js';
     if (!link) return;
     const href = sid ? ('/viewer?session=' + encodeURIComponent(sid)) : '/viewer';
     link.href = href;
-    link.textContent = 'Open prediction view';
+    link.textContent = 'Open Person 2 dashboard';
   }
 
+  let copyStatusTimer = null;
   async function copyViewerLink() {
     const href = sid ? (location.origin + '/viewer?session=' + encodeURIComponent(sid)) : (location.origin + '/viewer');
     try {
@@ -188,6 +189,9 @@ import { APP_CONFIG } from './config.js';
     } catch (e) {
       setText('copyStatus', 'Copy failed. Link: ' + href);
     }
+    // Fade the confirmation out so the row stays tidy.
+    if (copyStatusTimer) clearTimeout(copyStatusTimer);
+    copyStatusTimer = setTimeout(() => { setText('copyStatus', ''); copyStatusTimer = null; }, 2500);
   }
 
   function computeStreak(recentRoundsAsc) {
@@ -383,11 +387,6 @@ import { APP_CONFIG } from './config.js';
     renderMatch();
   }
 
-  async function renderGlobal() {
-    // Optional: not shown in gamified UI, but keep call harmless if needed later.
-    try { await api('/api/stats'); } catch (e) { /* ignore */ }
-  }
-
   async function refresh() {
     if (!sid) return;
     const limit = clamp(parseInt(GAME.historyRibbonLimit, 10) || 12, 1, 200);
@@ -451,7 +450,7 @@ import { APP_CONFIG } from './config.js';
 
   // ---------- Game actions ----------
   function setChoicesDisabled(disabled) {
-    document.querySelectorAll('.choice, [data-move]').forEach((b) => (b.disabled = disabled));
+    document.querySelectorAll('[data-move]').forEach((b) => (b.disabled = disabled));
   }
 
   function updateLockBadge() {
@@ -643,7 +642,7 @@ import { APP_CONFIG } from './config.js';
       }
       if (overlayBtn) {
         overlayBtn.disabled = cam.starting;
-        overlayBtn.textContent = cam.starting ? 'STARTING...' : 'START CAMERA';
+        overlayBtn.textContent = cam.starting ? 'Starting...' : 'Start camera';
       }
     }
 
@@ -1121,7 +1120,7 @@ import { APP_CONFIG } from './config.js';
       select.value = 'ensemble';
       select.addEventListener('change', () => newSession().catch((e) => say(e.message)));
 
-      document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-move]').forEach((b) => b.addEventListener('click', () => {
         SoundFX.unlock();
         play(b.dataset.move, mode === 'camera' ? 'camera' : 'button');
       }));

@@ -1,0 +1,91 @@
+/* Shared theme for the player page (/) and the Person 2 dashboard (/viewer).
+   Single source of truth for the neon glass look, buttons, animations and the
+   desktop no-scroll fit. Page-specific styles live in each HTML file. */
+
+:root {
+  --bg-obsidian: #0b0f19;
+  --cyan: #00f0ff;
+  --magenta: #ff007f;
+  --emerald: #00ff9d;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { min-height: 100%; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  color: #e2e8f0;
+  background-color: var(--bg-obsidian);
+  background-image:
+    radial-gradient(1200px 600px at 12% -10%, rgba(0, 240, 255, 0.14), transparent 55%),
+    radial-gradient(900px 500px at 92% 0%, rgba(255, 0, 127, 0.10), transparent 55%),
+    linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  overflow-x: hidden;
+}
+
+.font-display { font-family: 'Orbitron', sans-serif; }
+
+/* Glassmorphic panel */
+.glass-card {
+  background: rgba(15, 23, 42, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 240, 255, 0.18);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* Neon text glows */
+.glow-cyan-text, .glow-cyan { text-shadow: 0 0 10px rgba(0, 240, 255, 0.72), 0 0 22px rgba(0, 240, 255, 0.32); }
+.glow-magenta-text, .glow-magenta { text-shadow: 0 0 10px rgba(255, 0, 127, 0.72), 0 0 22px rgba(255, 0, 127, 0.30); }
+.glow-emerald-text { text-shadow: 0 0 10px rgba(0, 255, 157, 0.65), 0 0 20px rgba(0, 255, 157, 0.25); }
+
+/* Neon buttons */
+.btn-neon {
+  transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
+  will-change: transform;
+}
+.btn-neon:hover:not(:disabled) { transform: translateY(-1px) scale(1.01); }
+.btn-neon:active:not(:disabled) { transform: translateY(0) scale(0.99); }
+.btn-neon:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.6); }
+.btn-neon:focus-visible, .btn:focus-visible { outline: 2px solid rgba(0, 240, 255, 0.7); outline-offset: 2px; }
+.btn-cyan {
+  background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
+  box-shadow: 0 0 16px rgba(0, 198, 255, 0.42);
+  color: #041018;
+  border: 1px solid rgba(103, 232, 249, 0.55);
+}
+.btn-cyan:hover:not(:disabled) { box-shadow: 0 0 22px rgba(0, 198, 255, 0.72), 0 0 36px rgba(0, 114, 255, 0.28); }
+.btn-dark {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+  border: 1px solid rgba(0, 240, 255, 0.30);
+  color: #dffcff;
+}
+.btn-dark:hover:not(:disabled) { border-color: rgba(0, 240, 255, 0.68); box-shadow: 0 0 12px rgba(0, 240, 255, 0.20); }
+
+/* Pop-in animation */
+@keyframes popIn {
+  0% { transform: scale(0.86); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-pop { animation: popIn 0.32s ease-out; }
+
+/* Slim neon scrollbars */
+.custom-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 999px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.32); border-radius: 999px; }
+
+/* Fit the whole page in one screen on desktop (no page scroll). */
+@media (min-width: 1280px) and (min-height: 620px) {
+  html, body { height: 100%; overflow: hidden; }
+  .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
+  .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
+  .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .fit-arena { flex: 1; min-height: 0 !important; }
+  .fit-aside { overflow-y: auto; scrollbar-width: none; }
+  .fit-aside::-webkit-scrollbar { width: 0; }
+}
