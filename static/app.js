@@ -628,24 +628,24 @@ import { APP_CONFIG } from './config.js';
 
   // ---------- Camera ----------
   function updateCameraUI() {
-    const startBtn = $('cameraStart');
-    const stopBtn = $('cameraStop');
+    const toggle = $('cameraToggle');
     const roundBtn = $('playRoundBtn');
     const overlay = $('cameraLaunchOverlay');
     const overlayBtn = $('cameraStartOverlay');
     const overlayText = $('cameraLaunchText');
 
-    if (startBtn) {
-      startBtn.disabled = cam.starting || cam.running;
-      startBtn.textContent = cam.running ? 'Camera on' : (cam.starting ? 'Starting...' : 'Start camera');
+    if (toggle) {
+      // One merged start/stop button on the right, away from the play settings.
+      toggle.disabled = cam.starting;
+      toggle.textContent = cam.starting ? 'Starting...' : (cam.running ? 'Stop camera' : 'Start camera');
+      toggle.classList.toggle('btn-dark', !cam.running);
     }
-    if (stopBtn) stopBtn.disabled = !cam.running && !cam.starting;
     if (roundBtn) {
       const canRound = CAMERA.countdownEnabled && cam.running && !busy && !cam.countdownActive && !matchComplete();
       roundBtn.disabled = !canRound;
       roundBtn.textContent = cam.countdownActive
         ? 'Countdown...'
-        : (autoMatchEnabled() ? 'START AUTOPLAY (SPACE)' : 'PLAY ROUND (SPACE)');
+        : (autoMatchEnabled() ? 'START AUTOPLAY' : 'PLAY ROUND');
     }
 
     if (overlay) {
@@ -1087,10 +1087,16 @@ import { APP_CONFIG } from './config.js';
       $('newPlayer').addEventListener('click', () => { SoundFX.unlock(); newSession().catch((e) => say(e.message)); });
       $('modeButtons').addEventListener('click', () => setMode('buttons'));
       $('modeCamera').addEventListener('click', () => setMode('camera'));
-      $('cameraStart').addEventListener('click', () => { SoundFX.unlock(); startCamera(); });
+      const cameraToggle = $('cameraToggle');
+      if (cameraToggle) {
+        cameraToggle.addEventListener('click', () => {
+          SoundFX.unlock();
+          if (cam.running || cam.starting) stopCamera();
+          else startCamera();
+        });
+      }
       const overlayStart = $('cameraStartOverlay');
       if (overlayStart) overlayStart.addEventListener('click', () => { SoundFX.unlock(); startCamera(); });
-      $('cameraStop').addEventListener('click', () => stopCamera());
       $('playRoundBtn').addEventListener('click', () => startCountdownRound());
       $('showLandmarks').addEventListener('change', () => { if (!$('showLandmarks').checked) clearOverlay(); });
       $('soundToggle').addEventListener('click', () => SoundFX.toggle());
@@ -1106,9 +1112,9 @@ import { APP_CONFIG } from './config.js';
             updateAutoMatchUI();
             if (matchComplete()) { showMatchComplete(); return; }
             if (cam.running && mode === 'camera') {
-              toast('Auto-play armed — press START AUTOPLAY (Space).', 'good');
+              toast('Auto-play armed — press START AUTOPLAY.', 'good');
             } else {
-              toast('Auto-play armed — start the camera, then press START AUTOPLAY (Space).', 'good');
+              toast('Auto-play armed — start the camera, then press START AUTOPLAY.', 'good');
             }
           } else {
             stopAutoMatch();
@@ -1137,7 +1143,7 @@ import { APP_CONFIG } from './config.js';
         if (autoMatchToggle) autoMatchToggle.checked = true;
         auto.active = true; // armed; the user presses START AUTOPLAY to begin
         updateAutoMatchUI();
-        toast('Auto-play armed — press START AUTOPLAY (Space).', 'good');
+        toast('Auto-play armed — press START AUTOPLAY.', 'good');
       });
       const matchResetVisitor = $('matchResetVisitor');
       if (matchResetVisitor) matchResetVisitor.addEventListener('click', () => {
