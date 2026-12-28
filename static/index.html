@@ -69,19 +69,18 @@
       -webkit-backdrop-filter: blur(8px);
     }
 
-    /* Desktop fit: both columns stretch to the full viewport height.
-       The arena grows with the column (video is object-cover, so landmarks
-       stay perfectly aligned); the right-hand cards share the extra height. */
+    /* Desktop fit: the arena keeps the camera's aspect ratio (full width, no
+       crop) and both columns use their natural heights, centred vertically —
+       no content pinned to the screen edges. */
     @media (min-width: 1280px) and (min-height: 620px) {
-      .fit-main { grid-template-rows: minmax(0, 1fr); }
+      .fit-col { justify-content: center; }
       .fit-arena {
-        flex: 1 1 auto;
+        flex: 0 1 auto;
         width: 100%;
         min-height: 0;
       }
-      /* Keep every right-hand panel visible and let cards share extra height. */
       .fit-aside { gap: 4px; }
-      .fit-aside > .glass-card { flex-grow: 1 !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+      .fit-aside > .glass-card { padding-top: 8px !important; padding-bottom: 8px !important; }
       #historyRibbon { min-height: 36px !important; }
     }
   </style>
