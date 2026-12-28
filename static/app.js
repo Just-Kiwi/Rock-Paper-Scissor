@@ -669,7 +669,16 @@ import { APP_CONFIG } from './config.js';
     }
   }
 
-  function setCameraStatus(text) { setText('cameraStatus', text); }
+  function setCameraStatus(text) {
+    const pill = $('cameraStatus');
+    if (pill) {
+      pill.textContent = text || '';
+      // "Camera on/off" is redundant with the HUD and the toggle button —
+      // only surface the pill for actionable states (loading, errors).
+      const routine = text === 'Camera on' || text === 'Camera off';
+      pill.classList.toggle('hidden', routine || !text);
+    }
+  }
   function setCameraDetection(move, confidence, note) {
     // The camera HUD badge is the single gesture readout (colour-coded to the gesture).
     const color = gestureColor(move);
