@@ -32,15 +32,15 @@ export const APP_CONFIG = {
     matchRoundOptions: [5, 10, 15],
     // Milestone streak banner (every N wins in a row).
     streakCelebrationEvery: 3,
-    // Delay before camera auto-next round in a match (ms).
-    autoNextRoundDelayMs: 900,
+    // Delay before next countdown round in an auto-play match (ms).
+    autoNextRoundDelayMs: 700,
+    // Delay before retrying a round when no gesture is detected at SHOOT (ms).
+    autoRetryDelayMs: 1600,
     // Reveal banner duration before controls unlock (ms).
     revealDurationMs: 1400,
 
-    // Compact history display (prevents long sessions from stretching the page).
+    // Compact "Last N" history ribbon (reference-style).
     historyRibbonLimit: 12,
-    historyTableLimit: 12,
-    historyLogMaxHeightPx: 220,
   },
 
   sound: {
@@ -53,6 +53,9 @@ export const APP_CONFIG = {
   camera: {
     // Gesture -> move mapping from MediaPipe Gesture Recognizer labels.
     gestureToMove: { Closed_Fist: 'rock', Open_Palm: 'paper', Victory: 'scissors' },
+    // Gesture assigned colours (used for both hand landmarks and the "Detected" text/badge).
+    // Matches the reference: Rock = magenta, Paper = emerald, Scissors = cyan.
+    gestureColors: { rock: '#ff007f', paper: '#00ff9d', scissors: '#00f0ff' },
     minConfidence: 0.6,
     stableFrames: 6,
     submitCooldownMs: 1500,
@@ -69,7 +72,7 @@ export const APP_CONFIG = {
     // Countdown "Play round" flow (camera mode).
     countdownEnabled: true,
     countdownSteps: ['3', '2', '1', 'SHOOT!'],
-    countdownStepMs: 700,
+    countdownStepMs: 680,
     shootHoldMs: 220,
     // Accept a recently detected gesture if the exact SHOOT frame flickers.
     recentGestureGraceMs: 450,
@@ -88,21 +91,22 @@ export const APP_CONFIG = {
       height: { ideal: 720 },
     },
 
-    // Landmark overlay styling (canvas pixels). Increase connectorLineWidth for thicker lines.
+    // Landmark overlay styling (canvas pixels). Colours are overridden per gesture by gestureColors above.
+    // No glow/shadow so the skeleton stays clear without covering the user's hand.
     overlay: {
       connectorColor: '#00E5A8',
-      connectorLineWidth: 7,
+      connectorLineWidth: 4,
       landmarkColor: '#FFFA72',
       landmarkLineWidth: 1,
-      landmarkRadius: 3,
+      landmarkRadius: 3.5,
     },
   },
 
   viewer: {
     pollIntervalMs: 1500,
-    // How many recent rounds to fetch for the dashboard table/ribbon/heatmap.
+    // How many recent rounds to fetch for the dashboard heatmap/transparency.
     recentLimit: 60,
-    // Fixed-height scroll area for the recent rounds table (prevents long sessions from stretching the page).
-    historyLogMaxHeightPx: 260,
+    // Compact "Last N" history ribbon (reference-style).
+    recentRibbonLimit: 12,
   },
 };

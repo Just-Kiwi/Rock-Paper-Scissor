@@ -6,6 +6,7 @@
   const { emojis: EMOJI, labels: LABELS, moves: MOVES } = APP_CONFIG.ui;
   const POLL_INTERVAL_MS = APP_CONFIG.viewer.pollIntervalMs;
   const RECENT_LIMIT = APP_CONFIG.viewer.recentLimit || 60;
+  const RIBBON_LIMIT = APP_CONFIG.viewer.recentRibbonLimit || 12;
   let sessionId = '';
   let timer = null;
   let busy = false;
@@ -66,46 +67,93 @@
     return t;
   }
 
-  function renderHeatmap(state) {
-    const container = $('heatmapRows');
-    if (!container) return;
-    container.textContent = '';
-
+  function renderMarkovHeatmap(state) {
     const recent = (state.recent || []).slice().sort((a, b) => (a.round || 0) - (b.round || 0));
     const transitions = state.transitions || computeTransitionsFromRecent(recent);
-    const lastHuman = recent.length ? recent[recent.length - 1].human : null;
+    const lastMove = recent.length > 0 ? recent[recent.length - 1].human : null;
 
     for (const prev of MOVES) {
-      const row = document.createElement('div');
-      row.className = 'hm-row' + (prev === lastHuman ? ' active' : '');
-
-      const moveCell = document.createElement('div');
-      moveCell.className = 'hm-move';
-      moveCell.textContent = fmtMove(prev);
-      row.appendChild(moveCell);
-
-      const counts = (transitions[prev] || {});
-      const total = MOVES.reduce((sum, m) => sum + (counts[m] || 0), 0);
-
-      for (const next of MOVES) {
-        const count = counts[next] || 0;
-        const p = total > 0 ? (count / total) : 0;
-        const cell = document.createElement('div');
-        const hot = total > 0 && p >= 0.5 && count > 0;
-        const warm = !hot && total > 0 && p >= 0.25 && count > 0;
-        cell.className = 'hm-cell' + (hot ? ' hot' : (warm ? ' warm' : ''));
-        const pctEl = document.createElement('div');
-        pctEl.className = 'pct';
-        pctEl.textContent = Math.round(p * 100) + '%';
-        const cntEl = document.createElement('div');
-        cntEl.className = 'cnt';
-        cntEl.textContent = count + '/' + total;
-        cell.append(pctEl, cntEl);
-        row.appendChild(cell);
+      // Highlight the row corresponding to the player's most recent move
+      const rowEl = $('row-' + prev);
+      if (rowEl) {
+        if (prev === lastMove) {
+          rowEl.classList.add('bg-cyan-500/10', 'ring-1', 'ring-cyan-400/50');
+        } else {
+          rowEl.classList.remove('bg-cyan-500/10', 'ring-1', 'ring-cyan-400/50');
+        }
       }
 
-      container.appendChild(row);
+      const rowCounts = transitions[prev] || { rock: 0, paper: 0, scissors: 0 };
+      const rowTotal = (rowCounts.rock || 0) + (rowCounts.paper || 0) + (rowCounts.scissors || 0);
+
+      for (const next of MOVES) {
+        const cell = $('cell-' + prev + '-' + next);
+        if (!cell) continue;
+
+        const count = rowCounts[next] || 0;
+        const prob = rowTotal > 0 ? count / rowTotal : 0;
+        const pctVal = Math.round(prob * 100);
+
+        const pctDiv = cell.children[0];
+        const cntDiv = cell.children[1];
+        pctDiv.textContent = `${pctVal}%`;
+        cntDiv.textContent = `${count}/${rowTotal}`;
+
+        if (rowTotal === 0) {
+          cell.style.backgroundColor = 'rgba(15, 23, 42, 0.72)';
+          cell.style.borderColor = 'rgba(51, 65, 85, 0.6)';
+          pctDiv.className = 'font-mono font-bold text-xs sm:text-sm text-slate-400';
+          cntDiv.className = 'font-mono text-[10px] text-slate-500';
+        } else {
+          // Glow stronger magenta/cyan as probability approaches 100%
+          const alpha = (0.1 + prob * 0.55).toFixed(2);
+          const isDominant = prob >= 0.5 && count > 0;
+          cell.style.backgroundColor = isDominant
+            ? `rgba(255, 0, 127, ${alpha})`
+            : `rgba(0, 240, 255, ${(0.08 + prob * 0.4).toFixed(2)})`;
+          cell.style.borderColor = isDominant
+            ? `rgba(255, 0, 127, ${Math.min(1, 0.35 + prob * 0.65).toFixed(2)})`
+            : `rgba(0, 240, 255, ${Math.min(1, 0.25 + prob * 0.55).toFixed(2)})`;
+          pctDiv.className = isDominant
+            ? 'font-mono font-bold text-xs sm:text-sm text-white glow-magenta'
+            : 'font-mono font-bold text-xs sm:text-sm text-cyan-200';
+          cntDiv.className = 'font-mono text-[10px] text-slate-200/80';
+        }
+      }
     }
+  }
+
+  function renderHistoryRibbon(state) {
+    const ribbon = $('historyRibbon');
+    if (!ribbon) return;
+    setText('historyRibbonLabel', 'LAST ' + RIBBON_LIMIT);
+    const recent = (state.recent || []).slice().sort((a, b) => (a.round || 0) - (b.round || 0)).slice(-RIBBON_LIMIT).reverse();
+    if (recent.length === 0) {
+      ribbon.innerHTML = '<span class="text-xs text-slate-500 italic">No rounds played yet...</span>';
+      return;
+    }
+
+    ribbon.innerHTML = recent
+      .map((r) => {
+        let badgeStyle = 'bg-slate-800/80 border-slate-600/60 text-slate-300';
+        let tag = 'TIE';
+        if (r.result === 'ai') {
+          badgeStyle = 'bg-pink-500/15 border-pink-500/50 text-pink-300';
+          tag = 'AI';
+        } else if (r.result === 'human') {
+          badgeStyle = 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300';
+          tag = 'YOU';
+        }
+        return `
+          <div class="shrink-0 rounded-xl px-2 py-1 border ${badgeStyle} flex flex-col items-center min-w-[58px]">
+            <div class="text-[9px] font-mono opacity-75">R${r.round} · ${tag}</div>
+            <div class="text-xs sm:text-sm leading-tight mt-0.5">
+              ${EMOJI[r.human] || '?'}<span class="text-[10px] opacity-50 mx-0.5">v</span>${EMOJI[r.ai] || '?'}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function render(state, pred) {
@@ -136,18 +184,8 @@
     const s = state.score || { human: 0, ai: 0, draw: 0 };
     setText('score', (s.human || 0) + ' / ' + (s.ai || 0) + ' / ' + (s.draw || 0));
 
-    renderHeatmap(state);
-
-    const body = $('history');
-    if (body) {
-      body.textContent = '';
-      for (const r of recent.slice().reverse()) {
-        const tr = document.createElement('tr');
-        const cells = [r.round, fmtMove(r.human), fmtMove(r.ai), r.result, fmtMove(r.expected_human)];
-        for (const c of cells) { const td = document.createElement('td'); td.textContent = c; tr.appendChild(td); }
-        body.appendChild(tr);
-      }
-    }
+    renderMarkovHeatmap(state);
+    renderHistoryRibbon(state);
 
     setText('lastUpdated', 'Last updated: ' + new Date().toLocaleTimeString());
   }
@@ -192,9 +230,6 @@
   function init() {
     const poll = $('pollMs');
     if (poll) poll.textContent = (POLL_INTERVAL_MS / 1000).toFixed(1) + 's';
-    const wrap = $('viewerHistoryWrap');
-    const maxH = APP_CONFIG.viewer && APP_CONFIG.viewer.historyLogMaxHeightPx;
-    if (wrap && maxH) wrap.style.maxHeight = String(maxH) + 'px';
     const params = new URLSearchParams(location.search);
     const fromUrl = params.get('session') || '';
     if (fromUrl) startWatching(fromUrl);

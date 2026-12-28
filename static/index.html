@@ -24,10 +24,6 @@
             cyanBrand: '#00f0ff',
             magentaBrand: '#ff007f',
             emeraldBrand: '#00ff9d',
-          },
-          boxShadow: {
-            glowCyan: '0 0 15px rgba(0, 240, 255, 0.45), 0 0 30px rgba(0, 240, 255, 0.18)',
-            glowMagenta: '0 0 15px rgba(255, 0, 127, 0.45), 0 0 30px rgba(255, 0, 127, 0.18)',
           }
         }
       }
@@ -37,238 +33,182 @@
     :root { --bg-obsidian:#0b0f19; --cyan:#00f0ff; --magenta:#ff007f; --emerald:#00ff9d; }
     html, body { min-height: 100%; }
     body {
+      margin: 0;
       font-family: 'Inter', sans-serif;
       background-color: var(--bg-obsidian);
       background-image:
-        radial-gradient(1200px 600px at 15% -10%, rgba(0, 240, 255, 0.16), transparent 55%),
-        radial-gradient(900px 500px at 90% 0%, rgba(255, 0, 127, 0.12), transparent 55%),
-        linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+        radial-gradient(1200px 600px at 12% -10%, rgba(0, 240, 255, 0.14), transparent 55%),
+        radial-gradient(900px 500px at 92% 0%, rgba(255, 0, 127, 0.10), transparent 55%),
+        linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
       background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
       color: #e2e8f0;
       overflow-x: hidden;
     }
     .font-display { font-family: 'Orbitron', sans-serif; }
     .glass-card {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255,255,255,0.02);
+      background: rgba(15, 23, 42, 0.74);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255,255,255,0.04);
     }
     .glass-card-magenta {
-      background: rgba(15, 23, 42, 0.75);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(255, 0, 127, 0.22);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 0, 127, 0.20);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255,255,255,0.04);
     }
-    .glow-cyan-text { text-shadow: 0 0 10px rgba(0, 240, 255, 0.75), 0 0 22px rgba(0, 240, 255, 0.35); }
-    .glow-magenta-text { text-shadow: 0 0 10px rgba(255, 0, 127, 0.75), 0 0 22px rgba(255, 0, 127, 0.35); }
-    .glow-emerald-text { text-shadow: 0 0 10px rgba(0, 255, 157, 0.7), 0 0 20px rgba(0, 255, 157, 0.3); }
+    .glow-cyan-text { text-shadow: 0 0 10px rgba(0, 240, 255, 0.72), 0 0 22px rgba(0, 240, 255, 0.32); }
+    .glow-magenta-text { text-shadow: 0 0 10px rgba(255, 0, 127, 0.72), 0 0 22px rgba(255, 0, 127, 0.30); }
+    .glow-emerald-text { text-shadow: 0 0 10px rgba(0, 255, 157, 0.65), 0 0 20px rgba(0, 255, 157, 0.25); }
     .btn-neon {
-      transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, filter 0.2s ease;
       will-change: transform;
     }
-    .btn-neon:hover { transform: translateY(-1px) scale(1.01); }
-    .btn-neon:active { transform: translateY(0px) scale(0.99); }
+    .btn-neon:hover:not(:disabled) { transform: translateY(-1px) scale(1.01); }
+    .btn-neon:active:not(:disabled) { transform: translateY(0px) scale(0.99); }
+    .btn-neon:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.6); }
     .btn-cyan {
       background: linear-gradient(135deg, #00c6ff 0%, #0072ff 100%);
-      box-shadow: 0 0 14px rgba(0, 198, 255, 0.45);
+      box-shadow: 0 0 16px rgba(0, 198, 255, 0.42);
       color: #041018;
+      border: 1px solid rgba(103, 232, 249, 0.55);
     }
-    .btn-cyan:hover { box-shadow: 0 0 20px rgba(0, 198, 255, 0.75), 0 0 38px rgba(0, 114, 255, 0.35); }
+    .btn-cyan:hover:not(:disabled) { box-shadow: 0 0 22px rgba(0, 198, 255, 0.72), 0 0 36px rgba(0, 114, 255, 0.28); }
     .btn-dark {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
-      border: 1px solid rgba(0, 240, 255, 0.35);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(0, 240, 255, 0.30);
       color: #dffcff;
     }
-    .btn-dark:hover { border-color: rgba(0, 240, 255, 0.7); box-shadow: 0 0 12px rgba(0, 240, 255, 0.25); }
+    .btn-dark:hover:not(:disabled) { border-color: rgba(0, 240, 255, 0.68); box-shadow: 0 0 12px rgba(0, 240, 255, 0.20); }
     .btn-manual {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
     }
-    .btn-manual:hover { border-color: rgba(0, 240, 255, 0.75); box-shadow: 0 0 14px rgba(0, 240, 255, 0.25); transform: translateY(-2px); }
+    .btn-manual:hover:not(:disabled) { border-color: rgba(0, 240, 255, 0.72); box-shadow: 0 0 16px rgba(0, 240, 255, 0.20); transform: translateY(-2px); }
     .scanline-overlay {
       pointer-events: none;
-      background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 2px, transparent 4px);
+      background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 2px, transparent 4px);
       mix-blend-mode: screen;
-      opacity: 0.35;
+      opacity: 0.32;
     }
     .arena-grid {
       background-image:
-        linear-gradient(rgba(0, 240, 255, 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 240, 255, 0.12) 1px, transparent 1px);
-      background-size: 32px 32px;
-      opacity: 0.35;
+        linear-gradient(rgba(0, 240, 255, 0.10) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.10) 1px, transparent 1px);
+      background-size: 34px 34px;
+      opacity: 0.34;
     }
     .mirror-video { transform: scaleX(-1); }
     @keyframes popIn {
-      0% { transform: scale(0.85); opacity: 0; }
-      60% { transform: scale(1.05); opacity: 1; }
+      0% { transform: scale(0.86); opacity: 0; }
+      60% { transform: scale(1.04); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .animate-pop { animation: popIn 0.35s ease-out; }
-    @keyframes pulseGlow {
-      0%, 100% { box-shadow: 0 0 8px rgba(0,240,255,0.25); }
-      50% { box-shadow: 0 0 18px rgba(0,240,255,0.55); }
-    }
-    .pulse-glow { animation: pulseGlow 1.8s ease-in-out infinite; }
-    .custom-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .animate-pop { animation: popIn 0.32s ease-out; }
+    .custom-scroll::-webkit-scrollbar { height: 7px; width: 7px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); border-radius: 999px; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.35); border-radius: 999px; }
-    .mode-active { background: rgba(0,240,255,0.20) !important; color:#8ff9ff !important; border-color: rgba(0,240,255,0.5) !important; }
-    .history-pill { min-width: 72px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.32); border-radius: 999px; }
+    .mode-active {
+      background: rgba(0,240,255,0.16) !important;
+      color:#9ffcff !important;
+      border-color: rgba(0,240,255,0.45) !important;
+      box-shadow: 0 0 0 1px rgba(0,240,255,0.12) inset;
+    }
+    details > summary { list-style: none; }
+    details > summary::-webkit-details-marker { display: none; }
+    .hud-pill {
+      background: rgba(2, 6, 23, 0.62);
+      border: 1px solid rgba(71, 85, 105, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    /* Fit the whole game in one screen on desktop (no page scroll). */
+    @media (min-width: 1280px) and (min-height: 620px) {
+      html, body { height: 100%; overflow: hidden; }
+      .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
+      .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
+      .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+      .fit-arena { flex: 1; min-height: 0 !important; }
+      .fit-aside { overflow-y: auto; scrollbar-width: none; }
+      .fit-aside::-webkit-scrollbar { width: 0; }
+    }
   </style>
 </head>
 <body class="min-h-screen">
-  <div class="max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5">
-    <header class="glass-card rounded-2xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-cyan-500/20 to-pink-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0">
-          <svg class="w-6 h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <div class="page-shell max-w-[1680px] mx-auto p-3 sm:p-4">
+    <!-- Header -->
+    <header class="glass-card rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-pink-500/20 border border-cyan-400/40 flex items-center justify-center shrink-0 shadow-[0_0_18px_rgba(0,240,255,0.12)]">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2a4 4 0 0 0-4 4v2H6a2 2 0 0 0-2 2v6a6 6 0 0 0 6 6h4a6 6 0 0 0 6-6v-6a2 2 0 0 0-2-2h-2V6a4 4 0 0 0-4-4Z"/>
             <path d="M9 18h6"/><path d="M10 10h.01"/><path d="M14 10h.01"/>
           </svg>
         </div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="font-display text-lg sm:text-2xl lg:text-3xl font-extrabold tracking-wide text-white glow-cyan-text leading-tight">ROCK PAPER SCISSORS</h1>
-            <span class="font-display text-[10px] sm:text-xs tracking-widest px-2 py-1 rounded-md border border-pink-400/50 text-pink-300 bg-pink-500/10">BEAT THE MIND READER</span>
+            <h1 class="font-display text-base sm:text-xl xl:text-2xl font-extrabold tracking-wide text-white glow-cyan-text leading-tight">ROCK PAPER SCISSORS</h1>
+            <span class="font-display text-[10px] tracking-widest px-2 py-0.5 rounded-md border border-pink-400/45 text-pink-300 bg-pink-500/10">BEAT THE MIND READER</span>
           </div>
-          <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Webcam-first AI match. The AI locks its move before you throw. Fair play, real patterns.</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">Webcam-first AI match. The AI locks its move before you throw.</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <button id="soundToggle" class="btn-neon btn-dark px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm flex items-center gap-2" aria-pressed="true" type="button">
+      <div class="flex items-center gap-2">
+        <button id="soundToggle" class="btn-neon btn-dark px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5" aria-pressed="true" type="button" title="Mute sound">
           <span id="soundIcon" aria-hidden="true">🔊</span>
-          <span>SOUND:</span>
+          <span class="hidden sm:inline">SOUND:</span>
           <span id="soundLabel" class="font-mono text-cyan-300">ON</span>
         </button>
-        <button id="newPlayer" class="btn-neon px-3 sm:px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/80 border border-slate-500/60 text-slate-100 hover:border-pink-400/60 hover:text-pink-200" type="button">New player</button>
+        <button id="newPlayer" class="btn-neon px-3 py-1.5 rounded-xl font-semibold text-xs bg-slate-800/80 border border-slate-500/60 text-slate-100 hover:border-pink-400/60 hover:text-pink-200" type="button">New player</button>
       </div>
     </header>
 
-    <main class="mt-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-      <!-- LEFT -->
-      <aside class="xl:col-span-3 space-y-4 order-2 xl:order-1">
-        <div class="glass-card rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-display text-sm sm:text-base font-bold tracking-widest text-cyan-300 uppercase">Mission Control</h2>
-            <span class="text-[10px] font-mono text-slate-500">INPUT</span>
-          </div>
+    <div id="toast" class="hidden"></div>
 
-          <div class="mb-4">
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 mb-2 font-semibold">Input mode</p>
-            <div class="flex gap-2 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60">
-              <button id="modeCamera" class="mode-active flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 border border-transparent" aria-pressed="true" type="button">
-                <span aria-hidden="true">📷</span><span>Webcam</span>
-              </button>
-              <button id="modeButtons" class="flex-1 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
-                <span aria-hidden="true">⌨️</span><span>Keyboard</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <div class="p-3 rounded-xl bg-slate-900/55 border border-slate-700/50">
-              <h3 class="text-xs font-semibold text-slate-200 mb-2">How to play</h3>
-              <ul class="text-[11px] sm:text-xs text-slate-400 space-y-1.5 leading-relaxed">
-                <li><span class="text-cyan-300 font-semibold">Webcam:</span> start camera, then press <span class="font-mono text-slate-200">Play round</span> (or <span class="font-mono text-slate-200">Space</span>) and hold your sign at SHOOT.</li>
-                <li><span class="text-cyan-300 font-semibold">Auto-lock:</span> keep a stable sign to auto-play hands-free.</li>
-                <li><span class="text-cyan-300 font-semibold">Keyboard:</span> press <span class="font-mono text-slate-200">1</span> Rock, <span class="font-mono text-slate-200">2</span> Paper, <span class="font-mono text-slate-200">3</span> Scissors.</li>
-              </ul>
-            </div>
-
-            <div id="matchCard" class="p-3 rounded-xl bg-slate-900/55 border border-cyan-500/20">
-              <div class="flex items-center justify-between mb-2">
-                <label class="text-xs font-semibold text-slate-200">Match mode</label>
-                <span id="matchStatusPill" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">Best of 10</span>
-              </div>
-              <div class="flex gap-2 items-center">
-                <select id="matchLength" class="flex-1 bg-slate-950/70 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200"></select>
-                <button id="resetMatch" class="btn-neon btn-dark px-3 py-2 rounded-lg text-xs font-semibold" type="button">Reset</button>
-              </div>
-              <div class="mt-3">
-                <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
-                  <span id="matchProgressText">0 / 10 rounds</span>
-                  <span id="matchScoreText">You 0 - 0 AI</span>
-                </div>
-                <div id="matchSegments" class="flex gap-1.5"></div>
-                <p id="matchSummary" class="text-[11px] text-slate-400 mt-2">Play rounds to complete the match.</p>
-              </div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-900/55 border border-slate-700/50">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <h3 class="text-xs font-semibold text-slate-200">Person 2 dashboard</h3>
-                <a id="viewerLink" href="/viewer" target="_blank" rel="noopener" class="text-[11px] text-cyan-300 hover:text-cyan-200 underline underline-offset-2">Open</a>
-              </div>
-              <p class="text-[11px] text-slate-400 mb-2">Shows prediction transparency (human next-move patterns). No AI committed move.</p>
-              <div class="flex gap-2">
-                <button id="copyViewerLink" class="btn-neon btn-dark px-3 py-2 rounded-lg text-xs font-semibold" type="button">Copy link</button>
-                <span id="copyStatus" class="text-[11px] text-emerald-300 self-center"></span>
-              </div>
-            </div>
-
-            <details class="p-3 rounded-xl bg-slate-900/35 border border-slate-800 text-xs text-slate-400">
-              <summary class="cursor-pointer text-slate-300 font-semibold">Developer options</summary>
-              <div class="mt-2 space-y-2">
-                <label class="block">AI brain
-                  <select id="aiKind" class="mt-1 w-full bg-slate-950/70 border border-slate-700 rounded-lg px-2 py-2 text-sm text-slate-200"></select>
-                </label>
-                <p class="text-[11px]">Session <code id="sidDev" class="text-slate-300">-</code> · <a href="/docs" target="_blank" rel="noopener" class="text-cyan-300 underline">API docs</a> · <a href="/api/export.csv" class="text-cyan-300 underline">CSV</a></p>
-              </div>
-            </details>
-          </div>
-        </div>
-
-        <div class="glass-card-magenta rounded-2xl p-4">
-          <h2 class="font-display text-sm font-bold tracking-widest text-pink-300 uppercase mb-2">Fair Play</h2>
-          <p id="modeHelp" class="text-xs text-slate-300 leading-relaxed">The AI commits its move before you throw. This screen never reveals that move.</p>
-          <p id="message" class="text-xs text-rose-300 mt-2 min-h-[1.2em]"></p>
-        </div>
-      </aside>
-      <!-- CENTER -->
-      <section class="xl:col-span-6 space-y-4 order-1 xl:order-2">
-        <div id="toast" class="hidden rounded-xl px-4 py-2.5 text-xs sm:text-sm border bg-cyan-500/10 border-cyan-400/40 text-cyan-200"></div>
-
-        <div class="glass-card rounded-2xl overflow-hidden relative aspect-video w-full bg-slate-950 border border-cyan-500/25 shadow-2xl">
+    <main class="fit-main mt-3 grid grid-cols-1 xl:grid-cols-12 gap-3 items-stretch">
+      <!-- LEFT / MAIN ARENA -->
+      <section class="xl:col-span-8 fit-col min-w-0">
+        <div class="glass-card rounded-2xl overflow-hidden relative aspect-video min-h-[260px] xl:aspect-auto fit-arena bg-slate-950 border border-cyan-500/25 shadow-2xl">
           <!-- Webcam stage -->
           <div id="webcamStage" class="absolute inset-0 w-full h-full">
             <video id="cameraVideo" class="w-full h-full object-cover mirror-video" autoplay playsinline muted></video>
             <canvas id="cameraOverlay" class="absolute inset-0 w-full h-full pointer-events-none mirror-video"></canvas>
 
-            <div id="cameraLaunchOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/88 text-center p-6 z-20">
-              <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-3xl mb-3 animate-pulse">📷</div>
-              <h3 class="font-display text-lg sm:text-xl text-white font-bold mb-1">Start your webcam</h3>
-              <p id="cameraLaunchText" class="text-xs sm:text-sm text-slate-400 max-w-md mb-4">Webcam mode is ready. Start the camera when you want to play with hand gestures.</p>
-              <button id="cameraStartOverlay" class="btn-neon btn-cyan px-6 py-3 rounded-xl font-extrabold tracking-wide text-sm" type="button">START CAMERA</button>
-              <p class="text-[11px] text-slate-500 mt-3">Runs on your device. No video is uploaded.</p>
+            <div id="cameraLaunchOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/86 text-center p-5 z-20">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center text-2xl mb-2 shadow-[0_0_20px_rgba(0,240,255,0.15)]">📷</div>
+              <h3 class="font-display text-base sm:text-lg text-white font-bold mb-1">Start your webcam</h3>
+              <p id="cameraLaunchText" class="text-xs text-slate-400 max-w-md mb-3">Webcam mode is ready. Start the camera when you want to play with hand gestures.</p>
+              <button id="cameraStartOverlay" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl font-extrabold tracking-wide text-sm" type="button">START CAMERA</button>
+              <p class="text-[10px] text-slate-500 mt-2">Runs on your device. No video is uploaded.</p>
             </div>
           </div>
 
           <!-- Manual stage -->
-          <div id="manualStage" class="hidden absolute inset-0 w-full h-full bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 flex items-center justify-center p-6">
+          <div id="manualStage" class="hidden absolute inset-0 w-full h-full bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950 flex items-center justify-center p-5">
             <div class="text-center w-full max-w-2xl">
-              <p class="font-display text-xs tracking-[0.3em] text-cyan-300/80 mb-5 uppercase">Keyboard Battle Mode</p>
+              <p class="font-display text-[11px] tracking-[0.3em] text-cyan-300/80 mb-4 uppercase">Keyboard Battle Mode</p>
               <div class="flex items-end justify-center gap-6 sm:gap-10">
                 <div class="flex-1">
                   <p class="text-[11px] font-mono text-slate-500 mb-2">YOU</p>
-                  <div id="manualPlayerIcon" class="text-6xl sm:text-8xl drop-shadow-[0_0_20px_rgba(0,240,255,0.25)]">❔</div>
-                  <p id="manualPlayerLabel" class="font-display text-sm sm:text-base mt-3 text-cyan-200">Pick a move</p>
+                  <div id="manualPlayerIcon" class="text-5xl sm:text-7xl drop-shadow-[0_0_20px_rgba(0,240,255,0.25)]">❔</div>
+                  <p id="manualPlayerLabel" class="font-display text-sm sm:text-base mt-2 text-cyan-200">Pick a move</p>
                 </div>
-                <div class="pb-6 sm:pb-10">
+                <div class="pb-5 sm:pb-8">
                   <span class="font-display text-2xl sm:text-4xl text-slate-600 font-black">VS</span>
                 </div>
                 <div class="flex-1">
                   <p class="text-[11px] font-mono text-slate-500 mb-2">AI</p>
-                  <div id="manualAiIcon" class="text-6xl sm:text-8xl drop-shadow-[0_0_20px_rgba(255,0,127,0.25)]">🤖</div>
-                  <p id="manualAiLabel" class="font-display text-sm sm:text-base mt-3 text-pink-200">Locked & waiting</p>
+                  <div id="manualAiIcon" class="text-5xl sm:text-7xl drop-shadow-[0_0_20px_rgba(255,0,127,0.25)]">🤖</div>
+                  <p id="manualAiLabel" class="font-display text-sm sm:text-base mt-2 text-pink-200">Locked & waiting</p>
                 </div>
               </div>
-              <p class="text-xs text-slate-400 mt-6">Press <span class="font-mono text-slate-200">1</span> / <span class="font-mono text-slate-200">2</span> / <span class="font-mono text-slate-200">3</span> or use the buttons below.</p>
+              <p class="text-xs text-slate-400 mt-5">Press <span class="font-mono text-slate-200">1</span> / <span class="font-mono text-slate-200">2</span> / <span class="font-mono text-slate-200">3</span> or use the buttons below.</p>
             </div>
           </div>
 
@@ -276,182 +216,217 @@
           <div class="absolute inset-0 scanline-overlay"></div>
 
           <!-- HUD -->
-          <div class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10">
+          <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-start justify-between gap-2 z-10">
             <div class="flex items-center gap-2 flex-wrap">
-              <div id="gestureHud" class="px-3 py-1.5 rounded-lg bg-slate-950/70 border border-slate-600/60 backdrop-blur-sm flex items-center gap-2">
+              <div id="gestureHud" class="hud-pill px-2.5 py-1 rounded-lg flex items-center gap-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#00ff9d]" id="gestureDot"></span>
                 <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Detected</span>
-                <span id="gestureBadgeText" class="font-display text-xs sm:text-sm font-bold tracking-wider text-emerald-300">No hand detected</span>
+                <span id="gestureBadgeText" class="font-display text-xs font-bold tracking-wider text-emerald-300">No hand detected</span>
               </div>
-              <div class="px-3 py-1.5 rounded-lg bg-slate-950/60 border border-slate-700/60 backdrop-blur-sm">
+              <div class="hud-pill px-2.5 py-1 rounded-lg">
                 <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Status </span>
                 <span id="arenaStatus" class="text-xs text-slate-200 font-medium">Camera ready</span>
               </div>
             </div>
 
             <div class="flex items-center gap-2 flex-wrap justify-end">
-              <div id="aiLockBadge" class="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400/60 backdrop-blur-sm">
-                <span class="text-[10px] sm:text-xs font-bold tracking-wide text-amber-300">🔒 AI MOVE LOCKED</span>
+              <div id="aiLockBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-400/50 backdrop-blur-sm">
+                <span class="text-[10px] sm:text-xs font-bold tracking-wide text-emerald-300">🔒 AI MOVE LOCKED</span>
               </div>
-              <div class="px-3 py-1.5 rounded-lg bg-slate-950/60 border border-slate-700/60 backdrop-blur-sm">
+              <div class="hud-pill px-2.5 py-1 rounded-lg">
                 <span class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Round </span>
                 <span id="roundNum" class="font-mono text-xs text-cyan-300">1</span>
               </div>
             </div>
           </div>
 
-          <!-- Countdown / result overlay -->
-          <div id="countdownOverlay" class="hidden absolute inset-0 z-20 flex items-center justify-center bg-slate-950/25">
-            <div class="text-center p-6">
-              <p id="countdownText" class="font-display font-black text-6xl sm:text-8xl text-cyan-300 glow-cyan-text tracking-widest animate-pop">3</p>
-            </div>
-          </div>
-
-          <div id="resultBanner" class="hidden absolute left-3 right-3 bottom-3 z-20 rounded-xl border border-slate-600/60 bg-slate-950/80 backdrop-blur-md p-4 sm:p-5 text-center animate-pop">
-            <p id="resultRoundPill" class="font-mono text-[10px] tracking-widest text-slate-400 mb-2">ROUND -</p>
-            <h3 id="resultHeadline" class="font-display font-black text-2xl sm:text-4xl tracking-wide mb-2 text-cyan-300 glow-cyan-text">RESULT</h3>
-            <div class="flex items-center justify-center gap-3 sm:gap-6 text-white">
-              <div class="text-center">
-                <p class="text-[10px] font-mono text-slate-400 mb-1">YOU</p>
-                <p id="revealPlayer" class="text-2xl sm:text-4xl">❔</p>
-              </div>
-              <div class="font-display text-slate-500 text-sm sm:text-base">VS</div>
-              <div class="text-center">
-                <p class="text-[10px] font-mono text-slate-400 mb-1">AI</p>
-                <p id="revealAi" class="text-2xl sm:text-4xl">🤖</p>
-              </div>
-            </div>
-            <p id="resultDetail" class="text-xs sm:text-sm text-slate-300 mt-3">Play a round to start the match.</p>
+          <!-- Countdown overlay -->
+          <div id="countdownOverlay" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-4 text-center pointer-events-none">
+            <p id="countdownLabel" class="font-display text-[10px] tracking-[0.32em] text-slate-300/85 uppercase mb-2">Get ready</p>
+            <p id="countdownText" class="font-display font-black text-6xl sm:text-7xl xl:text-8xl text-cyan-300 glow-cyan-text tracking-widest animate-pop">3</p>
+            <p id="countdownHint" class="mt-2 text-xs text-slate-200/85">Hold your sign steady at SHOOT</p>
           </div>
         </div>
 
-        <!-- Controls -->
-        <div id="cameraControls" class="glass-card rounded-2xl p-4">
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap mb-3">
-                <span class="status-pill px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700 text-xs text-slate-200" id="cameraStatus">Camera off. Press Start camera.</span>
-              </div>
-              <div class="grid grid-cols-2 gap-3 text-sm">
-                <div class="p-3 rounded-xl bg-slate-900/50 border border-slate-700/50">
-                  <p class="text-[10px] uppercase tracking-wider text-slate-500 mb-1">Detected</p>
-                  <p id="cameraDetected" class="font-semibold text-slate-100">-</p>
-                </div>
-                <div class="p-3 rounded-xl bg-slate-900/50 border border-slate-700/50">
-                  <p class="text-[10px] uppercase tracking-wider text-slate-500 mb-1">Confidence / stability</p>
-                  <p class="text-slate-100"><span id="cameraConfidence">0%</span> <span class="text-slate-500">·</span> <span id="cameraStability" class="text-slate-300">Waiting...</span></p>
-                </div>
-              </div>
-              <div class="mt-3 flex flex-wrap gap-4">
-                <label class="inline-flex items-center gap-2 text-sm text-slate-300"><input id="showLandmarks" type="checkbox" class="accent-cyan-400" checked> Show landmark</label>
-                <label class="inline-flex items-center gap-2 text-sm text-slate-300"><input id="autoLock" type="checkbox" class="accent-cyan-400" checked> Auto-lock (hold gesture to play)</label>
-              </div>
-              <p id="cameraSupportNote" class="text-[11px] text-slate-500 mt-3">Camera detection runs on your device (no video uploaded).</p>
-            </div>
-            <div>
-              <p class="text-sm font-semibold text-slate-100 mb-1">Play a round</p>
-              <p class="text-xs text-slate-400 mb-3">Press <span class="font-mono text-slate-200">Play round</span> (or <span class="font-mono text-slate-200">Space</span>) for 3-2-1-SHOOT. Hold your sign at SHOOT. Auto-lock can also play when stable.</p>
-              <div class="flex flex-wrap gap-2">
-                <button id="playRoundBtn" class="btn-neon btn-cyan px-6 py-3 rounded-xl font-extrabold tracking-wide text-sm sm:text-base flex-1 min-w-[180px]" type="button">PLAY ROUND (SPACE)</button>
-                <button id="cameraStart" class="btn-neon btn-dark px-4 py-3 rounded-xl font-semibold text-sm" type="button">Start camera</button>
-                <button id="cameraStop" class="btn-neon px-4 py-3 rounded-xl font-semibold text-sm bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button" disabled>Stop camera</button>
-              </div>
+        <!-- Controls under arena -->
+        <div class="glass-card rounded-2xl p-3 shrink-0">
+          <div class="flex justify-end mb-2">
+            <div class="flex gap-1 p-1 rounded-xl bg-slate-900/70 border border-slate-700/60">
+              <button id="modeCamera" class="mode-active px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 border border-transparent" aria-pressed="true" type="button">
+                <span aria-hidden="true">📷</span><span>Webcam</span>
+              </button>
+              <button id="modeButtons" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent" aria-pressed="false" type="button">
+                <span aria-hidden="true">⌨️</span><span>Keyboard</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        <div id="buttonControls" class="hidden glass-card rounded-2xl p-4">
-          <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-            <h3 class="font-display text-xs sm:text-sm tracking-widest text-slate-300 uppercase">Manual throw</h3>
-            <p class="text-[11px] text-slate-400">Keyboard: <span class="font-mono text-cyan-300">1</span> Rock · <span class="font-mono text-cyan-300">2</span> Paper · <span class="font-mono text-cyan-300">3</span> Scissors</p>
+          <div id="cameraControls">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-xs text-slate-200" id="cameraStatus">Camera off. Press Start camera.</span>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="showLandmarks" type="checkbox" class="accent-cyan-400" checked> Show landmarks</label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoLock" type="checkbox" class="accent-cyan-400" checked> Auto-lock when stable</label>
+              <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer"><input id="autoMatch" type="checkbox" class="accent-cyan-400"> <span id="autoMatchLabel">Auto-play 10-round match</span></label>
+              <span id="autoMatchProgress" class="hidden text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">Round 1 / 10</span>
+              <div class="flex flex-wrap gap-2 ml-auto">
+                <button id="playRoundBtn" class="btn-neon btn-cyan px-4 py-2 rounded-xl font-extrabold tracking-wide text-xs sm:text-sm min-w-[150px]" type="button">PLAY ROUND (SPACE)</button>
+                <button id="cameraStart" class="btn-neon btn-dark px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm" type="button">Start camera</button>
+                <button id="cameraStop" class="btn-neon px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button" disabled>Stop camera</button>
+              </div>
+            </div>
           </div>
-          <div class="grid grid-cols-3 gap-3 sm:gap-4" id="buttonChoices">
-            <button data-move="rock" class="btn-manual rounded-2xl p-4 sm:p-5 text-center group transition-all" type="button">
-              <div class="text-4xl sm:text-5xl mb-2 group-hover:scale-110 transition-transform">✊</div>
-              <div class="font-display text-sm sm:text-base font-bold text-slate-100">ROCK</div>
-              <div class="font-mono text-[10px] text-cyan-300 mt-1">[1]</div>
-            </button>
-            <button data-move="paper" class="btn-manual rounded-2xl p-4 sm:p-5 text-center group transition-all" type="button">
-              <div class="text-4xl sm:text-5xl mb-2 group-hover:scale-110 transition-transform">✋</div>
-              <div class="font-display text-sm sm:text-base font-bold text-slate-100">PAPER</div>
-              <div class="font-mono text-[10px] text-cyan-300 mt-1">[2]</div>
-            </button>
-            <button data-move="scissors" class="btn-manual rounded-2xl p-4 sm:p-5 text-center group transition-all" type="button">
-              <div class="text-4xl sm:text-5xl mb-2 group-hover:scale-110 transition-transform">✌️</div>
-              <div class="font-display text-sm sm:text-base font-bold text-slate-100">SCISSORS</div>
-              <div class="font-mono text-[10px] text-cyan-300 mt-1">[3]</div>
-            </button>
+
+          <div id="buttonControls" class="hidden">
+            <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+              <h3 class="font-display text-xs tracking-widest text-slate-300 uppercase">Manual throw</h3>
+              <p class="text-[11px] text-slate-400">Keys: <span class="font-mono text-cyan-300">1</span> Rock · <span class="font-mono text-cyan-300">2</span> Paper · <span class="font-mono text-cyan-300">3</span> Scissors</p>
+            </div>
+            <div class="grid grid-cols-3 gap-3" id="buttonChoices">
+              <button data-move="rock" class="btn-manual rounded-2xl p-3 text-center group transition-all" type="button">
+                <div class="text-3xl sm:text-4xl mb-1 group-hover:scale-110 transition-transform">✊</div>
+                <div class="font-display text-sm font-bold text-slate-100">ROCK</div>
+                <div class="font-mono text-[10px] text-cyan-300">[1]</div>
+              </button>
+              <button data-move="paper" class="btn-manual rounded-2xl p-3 text-center group transition-all" type="button">
+                <div class="text-3xl sm:text-4xl mb-1 group-hover:scale-110 transition-transform">✋</div>
+                <div class="font-display text-sm font-bold text-slate-100">PAPER</div>
+                <div class="font-mono text-[10px] text-cyan-300">[2]</div>
+              </button>
+              <button data-move="scissors" class="btn-manual rounded-2xl p-3 text-center group transition-all" type="button">
+                <div class="text-3xl sm:text-4xl mb-1 group-hover:scale-110 transition-transform">✌️</div>
+                <div class="font-display text-sm font-bold text-slate-100">SCISSORS</div>
+                <div class="font-mono text-[10px] text-cyan-300">[3]</div>
+              </button>
+            </div>
           </div>
-          <p class="text-[11px] text-slate-500 mt-3">Manual mode uses the same server-side AI and session. The AI still locks its move before your throw.</p>
         </div>
       </section>
-      <!-- RIGHT -->
-      <aside class="xl:col-span-3 space-y-4 order-3">
-        <div class="glass-card rounded-2xl p-4">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h2 class="font-display text-sm sm:text-base font-bold tracking-widest text-cyan-300 uppercase">Live Scoreboard</h2>
-            <span id="roundsPlayed" class="text-[10px] font-mono px-2 py-1 rounded bg-slate-900/80 border border-slate-700 text-slate-300">0 Rounds Played</span>
+
+      <!-- RIGHT / COMPACT PANELS -->
+      <aside class="xl:col-span-4 fit-col fit-aside min-w-0">
+        <div class="glass-card rounded-2xl p-3 shrink-0">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="font-display text-xs font-bold tracking-widest text-cyan-300 uppercase">Live Scoreboard</h2>
+            <span id="roundsPlayed" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-slate-300">0 Rounds Played</span>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 sm:gap-3">
-            <div class="rounded-xl bg-slate-900/70 border border-emerald-400/30 p-3 text-center">
-              <p class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-semibold mb-1">You</p>
-              <p id="scoreYou" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-300 glow-emerald-text">0</p>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl bg-slate-900/70 border border-emerald-400/30 p-2 text-center">
+              <p class="text-[10px] uppercase tracking-wider text-emerald-300/90 font-semibold">You</p>
+              <p id="scoreYou" class="font-display text-2xl font-extrabold text-emerald-300 glow-emerald-text leading-tight">0</p>
             </div>
-            <div class="rounded-xl bg-slate-900/70 border border-slate-500/40 p-3 text-center">
-              <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold mb-1">Draws</p>
-              <p id="scoreDraw" class="font-display text-2xl sm:text-3xl font-extrabold text-slate-200">0</p>
+            <div class="rounded-xl bg-slate-900/70 border border-slate-500/40 p-2 text-center">
+              <p class="text-[10px] uppercase tracking-wider text-slate-300 font-semibold">Draws</p>
+              <p id="scoreDraw" class="font-display text-2xl font-extrabold text-slate-200 leading-tight">0</p>
             </div>
-            <div class="rounded-xl bg-slate-900/70 border border-pink-400/30 p-3 text-center">
-              <p class="text-[10px] uppercase tracking-wider text-pink-300/90 font-semibold mb-1">AI</p>
-              <p id="scoreAi" class="font-display text-2xl sm:text-3xl font-extrabold text-pink-400 glow-magenta-text">0</p>
+            <div class="rounded-xl bg-slate-900/70 border border-pink-400/30 p-2 text-center">
+              <p class="text-[10px] uppercase tracking-wider text-pink-300/90 font-semibold">AI</p>
+              <p id="scoreAi" class="font-display text-2xl font-extrabold text-pink-400 glow-magenta-text leading-tight">0</p>
             </div>
           </div>
 
-          <div class="mt-4">
-            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+          <div class="mt-2.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-1">
               <span>AI win rate (decisive rounds)</span>
               <span id="aiWinRate" class="font-mono text-pink-300">0%</span>
             </div>
-            <div class="h-2.5 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
-              <div id="aiWinRateBar" class="h-full rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-cyan-400" style="width: 0%"></div>
+            <div class="h-2 rounded-full bg-slate-800 border border-slate-700 overflow-hidden">
+              <div id="aiWinRateBar" class="h-full rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-cyan-400 transition-all duration-500" style="width: 0%"></div>
             </div>
-            <div class="mt-2 flex items-center justify-between text-[11px]">
+            <div class="mt-1.5 flex items-center justify-between text-[11px]">
               <span class="text-slate-400">Current streak</span>
               <span class="font-mono text-emerald-300"><span id="streakValue">0</span> wins</span>
             </div>
-            <p id="streakDetail" class="text-[11px] text-slate-500 mt-1">Best streak: 0. Win a round to start a streak.</p>
+            <p id="streakDetail" class="text-[10px] text-slate-500 mt-0.5">Best streak: 0. Win a round to start a streak.</p>
           </div>
         </div>
 
-        <div class="glass-card rounded-2xl p-4 border border-cyan-400/25">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-display text-sm font-bold tracking-widest text-cyan-300 uppercase">Round Status</h2>
-            <span class="text-[10px] font-mono px-2 py-1 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">FAIR PLAY</span>
+        <div id="resultBanner" class="glass-card rounded-2xl p-3 border border-cyan-400/25 shrink-0">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <h2 class="font-display text-xs font-bold tracking-widest text-cyan-300 uppercase">Last Round</h2>
+            <span id="resultRoundPill" class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">ROUND -</span>
           </div>
-          <p class="text-xs text-slate-300 leading-relaxed">The server chooses the AI move before you play. This player screen shows the result only.</p>
-          <p class="text-[11px] text-slate-400 mt-2">For prediction transparency (human next-move confidence, habits, heatmap), use the Person 2 dashboard link.</p>
+          <h3 id="resultHeadline" class="font-display text-sm sm:text-base font-black tracking-wide mb-1.5 text-cyan-300 glow-cyan-text">Pick your move.</h3>
+          <div class="flex items-center justify-center gap-4 rounded-xl bg-slate-950/60 border border-slate-700/50 py-1.5 px-3">
+            <div class="text-center">
+              <p class="text-[10px] font-mono text-slate-400">YOU</p>
+              <p id="revealPlayer" class="text-2xl sm:text-3xl leading-tight">❔</p>
+            </div>
+            <div class="font-display text-slate-500 text-xs">VS</div>
+            <div class="text-center">
+              <p class="text-[10px] font-mono text-slate-400">AI</p>
+              <p id="revealAi" class="text-2xl sm:text-3xl leading-tight">🤖</p>
+            </div>
+          </div>
+          <p id="resultDetail" class="text-[11px] text-slate-400 mt-1.5">Play a round to start the match.</p>
+          <p class="text-[10px] text-slate-500 mt-1 border-t border-slate-800 pt-1">Fair play: AI commits before you throw. Predictions stay on Person 2 dashboard.</p>
         </div>
 
-        <div class="glass-card rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-slate-300 uppercase flex items-center gap-2"><span>📜</span> Recent Rounds</h2>
-            <span class="text-[10px] font-mono text-slate-500">LAST <span id="historyCount">0</span></span>
+        <div id="matchCard" class="glass-card rounded-2xl p-3 shrink-0">
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="font-display text-xs font-bold tracking-widest text-slate-300 uppercase">Match Mode</h2>
+            <span id="matchStatusPill" class="font-mono text-[10px] px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300">Best of 10</span>
           </div>
-          <div id="historyRibbon" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1 min-h-[58px]">
+          <div class="flex gap-2 items-center">
+            <select id="matchLength" class="flex-1 bg-slate-950/70 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200"></select>
+            <button id="resetMatch" class="btn-neon btn-dark px-3 py-1.5 rounded-lg text-xs font-semibold" type="button">Reset</button>
+          </div>
+          <div class="mt-2">
+            <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+              <span id="matchProgressText">0 / 10 rounds</span>
+              <span id="matchScoreText">You 0 - 0 AI</span>
+            </div>
+            <div id="matchSegments" class="flex gap-1"></div>
+            <p id="matchSummary" class="text-[11px] text-slate-400 mt-1.5">Play rounds to complete the match.</p>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-3 shrink-0">
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="font-display text-xs font-bold tracking-widest text-slate-300 uppercase flex items-center gap-1.5"><span>📜</span> Recent Rounds</h2>
+            <span id="historyRibbonLabel" class="text-[10px] font-mono text-slate-500">LAST 12</span>
+          </div>
+          <div id="historyRibbon" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-0.5 min-h-[46px]">
             <span class="text-xs text-slate-500 italic">No rounds played yet...</span>
           </div>
-          <div id="historyLogWrap" class="mt-3 max-h-[220px] overflow-auto custom-scroll rounded-xl border border-slate-800/80 hidden">
-            <table class="w-full text-xs">
-              <thead class="sticky top-0 bg-slate-950/90 text-slate-400">
-                <tr><th class="text-left p-2 font-medium">#</th><th class="text-left p-2 font-medium">You</th><th class="text-left p-2 font-medium">AI</th><th class="text-left p-2 font-medium">Result</th></tr>
-              </thead>
-              <tbody id="history" class="text-slate-200"></tbody>
-            </table>
-          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl px-3 py-2 shrink-0">
+          <details>
+            <summary class="cursor-pointer text-xs font-semibold text-slate-300 flex items-center justify-between gap-2">
+              <span>Tools &amp; transparency</span>
+              <span class="text-[10px] font-mono text-slate-500">optional</span>
+            </summary>
+            <div class="mt-2.5 space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <a id="viewerLink" href="/viewer" target="_blank" rel="noopener" class="btn-neon btn-dark px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-2">Open Person 2 dashboard</a>
+                <button id="copyViewerLink" class="btn-neon px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/70 border border-slate-600/60 text-slate-200" type="button">Copy link</button>
+                <span id="copyStatus" class="text-[11px] text-emerald-300"></span>
+              </div>
+              <p class="text-[11px] text-slate-500">Person 2 view shows prediction transparency (human next-move patterns). It never reveals the AI's committed move.</p>
+              <div class="pt-2 border-t border-slate-800/80">
+                <label class="block text-[11px] text-slate-400 mb-1">AI brain (advanced)</label>
+                <select id="aiKind" class="w-full bg-slate-950/70 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200"></select>
+                <p class="text-[11px] text-slate-500 mt-1.5">Session <code id="sidDev" class="text-slate-300">-</code> · <a href="/docs" target="_blank" rel="noopener" class="text-cyan-300 underline">API docs</a> · <a href="/api/export.csv" class="text-cyan-300 underline">CSV</a></p>
+              </div>
+            </div>
+          </details>
         </div>
       </aside>
     </main>
+  </div>
+
+  <!-- Full-viewport match results announcement -->
+  <div id="matchCompleteOverlay" class="hidden fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950/88 backdrop-blur-md p-6 text-center">
+    <p id="matchCompleteEyebrow" class="font-mono text-xs uppercase tracking-[0.3em] text-cyan-300 mb-3">10-ROUND MATCH COMPLETE</p>
+    <h2 id="matchResultHeadline" class="font-display font-black text-4xl sm:text-6xl text-white mb-4">Draw</h2>
+    <p id="matchFinalTally" class="text-base sm:text-xl text-slate-200 mb-2">You 0 - 0 AI · Ties 0</p>
+    <p id="matchFinalNote" class="text-xs sm:text-sm text-slate-400 mb-7 max-w-md">Person 2 can view prediction transparency on the dashboard.</p>
+    <div class="flex flex-wrap gap-3 justify-center">
+      <button id="matchPlayAgain" type="button" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl text-sm font-extrabold tracking-wide">Play 10 More (Keep AI Brain)</button>
+      <button id="matchResetVisitor" type="button" class="btn-neon btn-dark px-5 py-2.5 rounded-xl text-sm font-semibold border-pink-400/50 text-pink-200 hover:border-pink-400/80">Reset for Next Visitor</button>
+      <button id="matchDismiss" type="button" class="btn-neon px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800/70 border border-slate-600/60 text-slate-200">Dismiss</button>
+    </div>
   </div>
 
   <script type="module" src="/static/app.js"></script>

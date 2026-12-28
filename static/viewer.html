@@ -1,214 +1,227 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RPS Prediction Dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --bg:#0b0f19; --panel:#111a2a; --panel2:#0f1726; --line:#26344d; --ink:#e8eefc; --muted:#9aa8c3;
-    --cyan:#00f0ff; --pink:#ff3d9a; --green:#39f59d; --amber:#fbbf24;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0; color:var(--ink); font-family:Inter,"Segoe UI",Arial,sans-serif; line-height:1.45;
-    background:
-      radial-gradient(1000px 500px at 10% -10%, rgba(0,240,255,.12), transparent 60%),
-      radial-gradient(900px 500px at 100% 0%, rgba(255,61,154,.10), transparent 55%),
-      linear-gradient(180deg,#0b0f19 0%, #0a1220 100%);
-    min-height:100vh;
-  }
-  body:before{
-    content:""; position:fixed; inset:0; pointer-events:none; opacity:.25;
-    background-image:linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.05) 1px, transparent 1px);
-    background-size:36px 36px;
-  }
-  header,main{max-width:1320px; margin:0 auto; padding:0 20px; position:relative;}
-  header{padding-top:18px;}
-  .topbar{display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap;}
-  .brand{display:flex; gap:14px; align-items:center;}
-  .logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,rgba(0,240,255,.18),rgba(255,61,154,.18));border:1px solid rgba(0,240,255,.35);}
-  h1{margin:0;font-family:Orbitron,Inter,sans-serif;font-size:clamp(22px,3vw,34px);line-height:1.1;}
-  .subtitle{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:900px;}
-  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(17,26,42,.85);border:1px solid var(--line);color:#cfe0ff;font-size:12px;}
-  .pill strong{color:var(--cyan);font-family:"JetBrains Mono",monospace;}
-  main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding-top:16px;padding-bottom:28px;}
-  @media (max-width:980px){main{grid-template-columns:1fr;}}
-  .card{background:linear-gradient(180deg,rgba(17,26,42,.92),rgba(12,18,30,.94));border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);}
-  .card h2{margin:0 0 10px;font-family:Orbitron,Inter,sans-serif;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#d7e6ff;}
-  .card-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
-  .small{color:var(--muted);font-size:13px;margin:6px 0;}
-  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-  input,button{font:inherit;}
-  input{padding:10px 12px;border:1px solid #31445f;border-radius:10px;min-width:240px;background:#101a2b;color:var(--ink);}
-  .btn{border:1px solid var(--line);background:#162238;color:var(--ink);padding:9px 14px;border-radius:10px;cursor:pointer;}
-  .btn:hover{border-color:#3a5278;}
-  .btn-primary{background:linear-gradient(135deg,#00b8d4,#2563eb);border-color:#3ea6ff;color:white;}
-  .status-pill{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);color:#9ff8ff;font-size:12px;}
-  .big-pred{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 6px;}
-  .big-emoji{font-size:54px;line-height:1;filter:drop-shadow(0 8px 24px rgba(0,0,0,.35));}
-  .big-move{font-family:Orbitron,Inter,sans-serif;font-size:30px;font-weight:800;margin:0;color:#dff7ff;}
-  .big-sub{color:var(--muted);font-size:13px;margin-top:4px;}
-  .metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;}
-  @media (max-width:640px){.metric-grid{grid-template-columns:1fr;}}
-  .metric{background:rgba(10,16,28,.55);border:1px solid #24324a;border-radius:14px;padding:12px;}
-  .metric .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
-  .metric .value{margin-top:6px;font-size:20px;font-weight:700;font-family:"JetBrains Mono",monospace;}
-  .prob-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:10px 0;}
-  .track{height:12px;background:#0a1220;border:1px solid #26344d;border-radius:999px;overflow:hidden;}
-  .fill{height:100%;width:0%;background:linear-gradient(90deg,#00c6ff,#0072ff);transition:width .25s ease;}
-  .fill.alt{background:linear-gradient(90deg,#34d399,#00d4aa);}
-  .note{padding:10px 12px;border-radius:12px;background:rgba(255,61,154,.08);border:1px solid rgba(255,61,154,.25);color:#ffd3e8;font-size:13px;margin-top:10px;}
-  .signal-list{display:grid;gap:8px;}
-  .signal{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #22314a;font-size:14px;}
-  .signal:last-child{border-bottom:0;}
-  .signal .k{color:var(--muted);} .signal .v{font-weight:600;}
-  .history-log-wrap{max-height:260px;overflow:auto;margin-top:8px;border:1px solid #22314a;border-radius:12px;background:rgba(8,14,24,.45);}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  th,td{padding:8px 8px;border-bottom:1px solid #22314a;text-align:left;vertical-align:top;}
-  th{color:#9fb2d3;font-weight:600;position:sticky;top:0;background:#101a2b;z-index:1;}
-  .history-log-wrap tr:last-child td{border-bottom:0;}
-  .heatmap{display:grid;gap:8px;}
-  .hm-row{display:grid;grid-template-columns:90px repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;}
-  .hm-head{font-size:11px;color:#9fb2d3;text-transform:uppercase;letter-spacing:.05em;padding:4px 2px;}
-  .hm-move{display:flex;align-items:center;font-size:13px;color:#dbe7ff;font-weight:600;padding-left:4px;}
-  .hm-cell{border-radius:12px;border:1px solid #2a3a56;background:#0f1726;padding:10px 8px;text-align:center;min-height:62px;}
-  .hm-cell .pct{font-family:"JetBrains Mono",monospace;font-weight:700;font-size:14px;}
-  .hm-cell .cnt{font-size:10px;color:var(--muted);margin-top:4px;}
-  .hm-cell.hot{background:rgba(255,61,154,.18);border-color:rgba(255,61,154,.45);}
-  .hm-cell.warm{background:rgba(0,240,255,.10);border-color:rgba(0,240,255,.35);}
-  .hm-row.active .hm-move{color:#8ff7ff;}
-  .hm-row.active .hm-cell{box-shadow:inset 0 0 0 1px rgba(0,240,255,.12);}
-  .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;}
-  .legend span{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;}
-  .sw{width:12px;height:12px;border-radius:4px;border:1px solid #3a4f6d;background:#0f1726;}
-  .sw.warm{background:rgba(0,240,255,.2);border-color:rgba(0,240,255,.45);}
-  .sw.hot{background:rgba(255,61,154,.28);border-color:rgba(255,61,154,.55);}
-  .msg{color:#fda4af;min-height:1.2em;font-size:13px;}
-  a{color:#7dd3fc;}
-  code{background:#0d1626;padding:2px 6px;border-radius:6px;border:1px solid #22314a;font-family:"JetBrains Mono",monospace;font-size:12px;}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RPS Prediction Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root{ --bg:#0b0f19; --line:#26344d; --cyan:#00f0ff; --pink:#ff3d9a; }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:#e8eefc; font-family:Inter,"Segoe UI",Arial,sans-serif; line-height:1.45;
+      background:
+        radial-gradient(1000px 500px at 10% -10%, rgba(0,240,255,.12), transparent 60%),
+        radial-gradient(900px 500px at 100% 0%, rgba(255,61,154,.10), transparent 55%),
+        linear-gradient(180deg,#0b0f19 0%, #0a1220 100%);
+      min-height:100vh;
+    }
+    body:before{
+      content:""; position:fixed; inset:0; pointer-events:none; opacity:.22;
+      background-image:linear-gradient(rgba(0,240,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,240,255,.05) 1px, transparent 1px);
+      background-size:36px 36px;
+    }
+    .font-display{font-family:Orbitron,sans-serif;}
+    .glass-card{background:rgba(15,23,42,.74);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(0,240,255,.16);box-shadow:0 8px 32px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);}
+    .glow-magenta{text-shadow:0 0 12px rgba(255,0,127,.7);}
+    .glow-cyan{text-shadow:0 0 12px rgba(0,240,255,.6);}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(17,26,42,.85);border:1px solid #26344d;color:#cfe0ff;font-size:12px;}
+    .pill strong{color:var(--cyan);font-family:"JetBrains Mono",monospace;}
+    .status-pill{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);color:#9ff8ff;font-size:12px;}
+    .btn{border:1px solid #31445f;background:#162238;color:#e8eefc;padding:9px 14px;border-radius:10px;cursor:pointer;font:inherit;}
+    .btn:hover{border-color:#4a6a96;}
+    .small{color:#9aa8c3;font-size:13px;margin:6px 0;}
+    .metric{background:rgba(10,16,28,.55);border:1px solid #24324a;border-radius:14px;padding:12px;}
+    .metric .label{font-size:11px;color:#9aa8c3;text-transform:uppercase;letter-spacing:.06em;}
+    .metric .value{margin-top:6px;font-size:20px;font-weight:700;font-family:"JetBrains Mono",monospace;}
+    .prob-row{display:grid;grid-template-columns:110px 1fr 52px;gap:10px;align-items:center;margin:10px 0;}
+    .track{height:12px;background:#0a1220;border:1px solid #26344d;border-radius:999px;overflow:hidden;}
+    .fill{height:100%;width:0%;background:linear-gradient(90deg,#00c6ff,#0072ff);transition:width .25s ease;}
+    .fill.alt{background:linear-gradient(90deg,#34d399,#00d4aa);}
+    .signal{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #22314a;font-size:14px;}
+    .signal:last-child{border-bottom:0;}
+    .signal .k{color:#9aa8c3;} .signal .v{font-weight:600;}
+    .note{padding:10px 12px;border-radius:12px;background:rgba(255,61,154,.08);border:1px solid rgba(255,61,154,.25);color:#ffd3e8;font-size:13px;margin-top:10px;}
+    .msg{color:#fda4af;min-height:1.2em;font-size:13px;}
+    a{color:#7dd3fc;}
+    .heatmap-cell{transition:background-color .4s ease,border-color .4s ease,transform .25s ease;}
+    .custom-scroll::-webkit-scrollbar{height:6px;}
+    .custom-scroll::-webkit-scrollbar-track{background:rgba(15,23,42,.6);border-radius:999px;}
+    .custom-scroll::-webkit-scrollbar-thumb{background:rgba(0,240,255,.35);border-radius:999px;}
+
+    /* Fit the whole dashboard in one screen on desktop (no page scroll). */
+    @media (min-width: 1280px) and (min-height: 620px) {
+      html, body { height: 100%; overflow: hidden; }
+      .page-shell { height: 100dvh !important; display: flex; flex-direction: column; padding: 10px 14px !important; gap: 10px; }
+      .page-shell > header { padding-top: 10px !important; padding-bottom: 10px !important; }
+      .fit-main { flex: 1; min-height: 0; margin-top: 0 !important; }
+      .fit-col { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+      .fit-col > * + * { margin-top: 0 !important; }
+      .fit-col::-webkit-scrollbar { width: 0; }
+      .glass-card { padding: 10px 12px !important; }
+      .glass-card h2 { margin-bottom: 6px !important; }
+      .small { margin: 4px 0 !important; }
+      .prob-row { margin: 7px 0 !important; }
+      .metric { padding: 8px 10px !important; }
+      .note { margin-top: 8px !important; padding: 8px 10px !important; }
+      .signal { padding: 7px 0 !important; }
+      #markovMatrixBody { gap: 4px !important; }
+      .heatmap-cell { padding-top: 4px !important; padding-bottom: 4px !important; }
+      #historyRibbon { min-height: 46px !important; }
+    }
+  </style>
 </head>
 <body>
-<header>
-  <div class="topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">??</div>
-      <div>
-        <h1>MIND READER PREDICTION DASHBOARD</h1>
-        <p class="subtitle">Person 2 view: live transparency into what the AI predicts the human will do next, based on observed patterns. The AI's committed next move is never shown.</p>
+  <div class="page-shell max-w-[1600px] mx-auto p-3 sm:p-4 lg:p-5 relative">
+    <header class="glass-card rounded-2xl px-4 sm:px-5 py-4 flex flex-wrap items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500/20 to-pink-500/20 border border-cyan-400/40 flex items-center justify-center text-xl">🧠</div>
+        <div>
+          <p class="font-display text-[10px] tracking-[0.28em] text-pink-300/90 uppercase mb-1">Person 2 view</p>
+          <h1 class="font-display text-xl sm:text-3xl font-extrabold tracking-wide text-white glow-cyan leading-tight">MIND READER DASHBOARD</h1>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1 max-w-3xl">Live transparency into what the AI predicts the human will do next. The AI's committed next move is never shown.</p>
+        </div>
       </div>
-    </div>
-    <div class="pill">Live polling <strong id="pollMs">-</strong></div>
-  </div>
-</header>
-
-<main>
-  <section>
-    <div class="card">
-      <div class="card-head">
-        <h2>Live Connection</h2>
-        <span class="status-pill" id="status">Idle</span>
-      </div>
-      <p class="small">This dashboard follows the active player session on this local server.</p>
-      <p class="small">Open it from the player page link. Session details are hidden for this local demo view.</p>
-      <div class="row" style="margin-top:10px;">
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="pill">Live polling <strong id="pollMs">-</strong></div>
         <a href="/" target="_blank" rel="noopener"><button class="btn" type="button">Open player page</button></a>
       </div>
-      <p class="small" id="lastUpdated">Last updated: -</p>
-      <p id="msg" class="msg"></p>
-    </div>
+    </header>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>Next Human-Move Prediction</h2>
-        <span class="pill">Round <strong id="nextRound">-</strong></span>
-      </div>
-      <div class="big-pred">
-        <div class="big-emoji" id="predEmoji">?</div>
-        <div>
-          <p class="big-move" id="predMove">Waiting for data</p>
-          <div class="big-sub">Predicted human move (not the AI's move)</div>
+    <main class="fit-main mt-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <section class="xl:col-span-5 fit-col space-y-4 min-w-0">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase">Live Connection</h2>
+            <span class="status-pill" id="status">Idle</span>
+          </div>
+          <p class="small">This dashboard follows the active player session on this local server. Open it from the player page link.</p>
+          <p class="small" id="lastUpdated">Last updated: -</p>
+          <p id="msg" class="msg"></p>
         </div>
-      </div>
 
-      <div class="metric-grid">
-        <div class="metric"><div class="label">Confidence</div><div class="value" id="predConf">-</div></div>
-        <div class="metric"><div class="label">Trusted strategy</div><div class="value" id="trusted" style="font-size:14px;line-height:1.35;font-family:Inter,sans-serif;">-</div></div>
-        <div class="metric"><div class="label">Rounds played</div><div class="value" id="roundsPlayed">0</div></div>
-      </div>
-
-      <div style="margin-top:14px">
-        <div class="small" style="margin-bottom:8px;">Probability distribution (human next move)</div>
-        <div id="probBars"></div>
-      </div>
-
-      <div class="note">Transparency rule: this dashboard shows the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed next move.</div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>Pattern Signals</h2>
-        <span class="pill">AI brain <strong id="aiKind">-</strong></span>
-      </div>
-      <div class="signal-list">
-        <div class="signal"><span class="k">Most played move</span><span class="v" id="mostPlayed">-</span></div>
-        <div class="signal"><span class="k">Last human move</span><span class="v" id="lastHuman">-</span></div>
-        <div class="signal"><span class="k">Last round result</span><span class="v" id="lastResult">-</span></div>
-        <div class="signal"><span class="k">Score (Human / AI / Draw)</span><span class="v" id="score">0 / 0 / 0</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="card">
-      <div class="card-head">
-        <h2>Human Move Habits</h2>
-        <span class="pill">Observed totals</span>
-      </div>
-      <div id="habitBars"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>Transition Heatmap</h2>
-        <span class="pill">After move ? next move</span>
-      </div>
-      <p class="small">Rows show the previous human move. Cells show what the human played next. This is calculated from real session history.</p>
-      <div class="heatmap" id="heatmap">
-        <div class="hm-row">
-          <div class="hm-head">Previous</div>
-          <div class="hm-head">Rock</div>
-          <div class="hm-head">Paper</div>
-          <div class="hm-head">Scissors</div>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase">Next Human-Move Prediction</h2>
+            <span class="pill">Round <strong id="nextRound">-</strong></span>
+          </div>
+          <div class="flex items-center gap-4 flex-wrap mt-2">
+            <div class="text-5xl sm:text-6xl" id="predEmoji">?</div>
+            <div>
+              <p class="font-display text-2xl sm:text-3xl font-black text-cyan-100 m-0" id="predMove">Waiting for data</p>
+              <div class="text-xs text-slate-400 mt-1">Predicted human move (not the AI's move)</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+            <div class="metric"><div class="label">Confidence</div><div class="value" id="predConf">-</div></div>
+            <div class="metric"><div class="label">Trusted strategy</div><div class="value" id="trusted" style="font-size:14px;line-height:1.35;font-family:Inter,sans-serif;">-</div></div>
+            <div class="metric"><div class="label">Rounds played</div><div class="value" id="roundsPlayed">0</div></div>
+          </div>
+          <div class="mt-4">
+            <div class="small" style="margin-bottom:8px;">Probability distribution (human next move)</div>
+            <div id="probBars"></div>
+          </div>
+          <div class="note">Transparency rule: this dashboard shows the model's prediction of the <strong>human's next move</strong>. It does not reveal the AI's committed next move.</div>
         </div>
-        <div id="heatmapRows"></div>
-      </div>
-      <div class="legend">
-        <span><span class="sw"></span>Low / none</span>
-        <span><span class="sw warm"></span>Common</span>
-        <span><span class="sw hot"></span>Dominant</span>
-      </div>
-    </div>
 
-    <div class="card">
-      <div class="card-head">
-        <h2>Recent Rounds</h2>
-        <span class="pill">Actual outcomes</span>
-      </div>
-      <div class="history-log-wrap" id="viewerHistoryWrap" style="max-height:260px">
-        <table>
-          <thead><tr><th>#</th><th>Human</th><th>AI</th><th>Result</th><th>Predicted human</th></tr></thead>
-          <tbody id="history"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-</main>
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase">Pattern Signals</h2>
+            <span class="pill">AI brain <strong id="aiKind">-</strong></span>
+          </div>
+          <div>
+            <div class="signal"><span class="k">Most played move</span><span class="v" id="mostPlayed">-</span></div>
+            <div class="signal"><span class="k">Last human move</span><span class="v" id="lastHuman">-</span></div>
+            <div class="signal"><span class="k">Last round result</span><span class="v" id="lastResult">-</span></div>
+            <div class="signal"><span class="k">Score (Human / AI / Draw)</span><span class="v" id="score">0 / 0 / 0</span></div>
+          </div>
+        </div>
+      </section>
 
-<script type="module" src="/static/viewer.js"></script>
+      <section class="xl:col-span-7 fit-col space-y-4 min-w-0">
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase">Human Move Habits</h2>
+            <span class="pill">Observed totals</span>
+          </div>
+          <div id="habitBars"></div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2 gap-3 flex-wrap">
+            <div>
+              <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-cyan-300 uppercase flex items-center gap-2">
+                <span>🔥</span> Live Markov Chain Matrix
+              </h2>
+              <p class="text-[11px] text-slate-400 mt-1">
+                Probability of <span class="text-cyan-300 font-medium">your next move</span> given <span class="text-pink-300 font-medium">your previous move</span>.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <div class="grid grid-cols-4 gap-1.5 mb-1.5 text-center items-end">
+              <div class="text-[10px] font-mono text-slate-500 text-left pl-1 leading-tight">PREV ↓ / NEXT →</div>
+              <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✊ Rock</div>
+              <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✋ Paper</div>
+              <div class="text-xs font-semibold text-slate-300 py-1 rounded-lg bg-slate-900/70 border border-slate-700/50">✌️ Sciss.</div>
+            </div>
+
+            <div id="markovMatrixBody" class="flex flex-col gap-1.5">
+              <div id="row-rock" class="grid grid-cols-4 gap-1.5 items-center rounded-xl p-0.5 transition-all">
+                <div class="text-xs font-semibold text-slate-200 pl-2 flex items-center gap-1"><span>✊</span><span>Rock</span></div>
+                <div id="cell-rock-rock" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-rock-paper" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-rock-scissors" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+              </div>
+              <div id="row-paper" class="grid grid-cols-4 gap-1.5 items-center rounded-xl p-0.5 transition-all">
+                <div class="text-xs font-semibold text-slate-200 pl-2 flex items-center gap-1"><span>✋</span><span>Paper</span></div>
+                <div id="cell-paper-rock" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-paper-paper" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-paper-scissors" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+              </div>
+              <div id="row-scissors" class="grid grid-cols-4 gap-1.5 items-center rounded-xl p-0.5 transition-all">
+                <div class="text-xs font-semibold text-slate-200 pl-2 flex items-center gap-1"><span>✌️</span><span>Sciss.</span></div>
+                <div id="cell-scissors-rock" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-scissors-paper" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+                <div id="cell-scissors-scissors" class="heatmap-cell rounded-xl py-2 px-1 text-center border border-slate-700/60 bg-slate-900/70"><div class="font-mono font-bold text-xs sm:text-sm text-slate-300">0%</div><div class="font-mono text-[10px] text-slate-500">0/0</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-2 gap-3">
+            <h2 class="font-display text-xs sm:text-sm font-bold tracking-widest text-slate-300 uppercase flex items-center gap-2">
+              <span>📜</span> Recent Rounds
+            </h2>
+            <span id="historyRibbonLabel" class="text-[10px] font-mono text-slate-500">LAST 12</span>
+          </div>
+          <div id="historyRibbon" class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1 min-h-[58px]">
+            <span class="text-xs text-slate-500 italic">No rounds played yet...</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/static/viewer.js"></script>
 </body>
 </html>

@@ -10,6 +10,9 @@ import { APP_CONFIG } from './config.js';
   const GAME = APP_CONFIG.game;
   const SOUND = APP_CONFIG.sound;
   const GESTURE_TO_MOVE = CAMERA.gestureToMove;
+  const GESTURE_COLORS = CAMERA.gestureColors || { rock: '#ff007f', paper: '#00ff9d', scissors: '#00f0ff' };
+  const DEFAULT_GESTURE_COLOR = '#00f0ff';
+  const FINGERTIP_IDS = new Set([4, 8, 12, 16, 20]);
   const MIN_CONFIDENCE = CAMERA.minConfidence;
   const STABLE_FRAMES = CAMERA.stableFrames;
   const SUBMIT_COOLDOWN_MS = CAMERA.submitCooldownMs;
@@ -54,8 +57,23 @@ import { APP_CONFIG } from './config.js';
     lastDetectedAt: 0,
   };
 
+  // Auto-play match state (camera countdown rounds chained automatically).
+  const auto = {
+    active: false,
+    timer: null,
+  };
+
   // ---------- Utilities ----------
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+  function gestureColor(move) { return (move && GESTURE_COLORS[move]) || DEFAULT_GESTURE_COLOR; }
+  function hexToRgba(hex, alpha) {
+    const clean = String(hex || '').replace('#', '');
+    if (clean.length !== 6) return `rgba(0, 240, 255, ${alpha})`;
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
   function moveLabel(move) { return (EMOJI[move] || '') + ' ' + (LABELS[move] || move || '-'); }
   function setText(id, text) { const el = $(id); if (el) el.textContent = text; }
   function show(id, on) { const el = $(id); if (el) el.classList.toggle('hidden', !on); }
@@ -74,12 +92,18 @@ import { APP_CONFIG } from './config.js';
 
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function store(value) { try { localStorage.setItem(KEY, value); } catch (e) { /* ignore */ } }
-  function say(text) { setText('message', text || ''); }
+  function say(text) { toast(text, text ? 'warn' : ''); }
   function toast(text, kind) {
     const el = $('toast');
     if (!el) return;
     el.textContent = text || '';
-    el.className = 'toast' + (kind ? ' ' + kind : '');
+    const base = 'fixed top-2.5 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] rounded-xl px-4 py-2 text-xs sm:text-sm border shadow-xl animate-pop ';
+    const style = kind === 'good'
+      ? 'bg-emerald-500/10 border-emerald-400/45 text-emerald-200'
+      : kind === 'warn'
+        ? 'bg-pink-500/10 border-pink-400/50 text-pink-200'
+        : 'bg-cyan-500/10 border-cyan-400/40 text-cyan-200';
+    el.className = base + style;
     el.classList.toggle('hidden', !text);
   }
 
@@ -124,8 +148,13 @@ import { APP_CONFIG } from './config.js';
       try { localStorage.setItem(SOUND.storageKey, String(enabled)); } catch (e) { /* ignore */ }
       const btn = $('soundToggle');
       if (btn) {
-        btn.textContent = enabled ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
+        const label = $('soundLabel');
+        const icon = $('soundIcon');
+        if (label) label.textContent = enabled ? 'ON' : 'OFF';
+        if (icon) icon.textContent = enabled ? '🔊' : '🔇';
+        if (!label && !icon) btn.textContent = enabled ? '🔊 SOUND: ON' : '🔇 SOUND: OFF';
         btn.setAttribute('aria-pressed', String(enabled));
+        btn.title = enabled ? 'Mute sound' : 'Enable sound';
       }
     }
     return {
@@ -200,47 +229,35 @@ import { APP_CONFIG } from './config.js';
   function renderHistory(state) {
     const recent = state.recent || [];
     const ribbonLimit = clamp(parseInt(GAME.historyRibbonLimit, 10) || 12, 1, 200);
-    const tableLimit = clamp(parseInt(GAME.historyTableLimit, 10) || 12, 1, 200);
     const ribbon = $('historyRibbon');
-    const body = $('history');
-    setText('historyCount', recent.length);
-    if (ribbon) {
-      ribbon.textContent = '';
-      if (!recent.length) {
-        const span = document.createElement('span');
-        span.className = 'small';
-        span.textContent = 'No rounds played yet.';
-        ribbon.appendChild(span);
-      } else {
-        for (const r of recent.slice(-ribbonLimit).reverse()) {
-          const item = document.createElement('div');
-          item.className = 'history-item';
-          const rnum = document.createElement('div');
-          rnum.className = 'r';
-          rnum.textContent = 'R' + r.round;
-          const m = document.createElement('div');
-          m.className = 'm';
-          m.textContent = (EMOJI[r.human] || '?') + ' vs ' + (EMOJI[r.ai] || '?');
-          const res = document.createElement('div');
-          res.className = 'res ' + (r.result || '');
-          res.textContent = r.result === 'human' ? 'YOU' : (r.result === 'ai' ? 'AI' : 'DRAW');
-          item.append(rnum, m, res);
-          ribbon.appendChild(item);
-        }
-      }
+    setText('historyRibbonLabel', 'LAST ' + ribbonLimit);
+    if (!ribbon) return;
+    const shown = recent.slice(-ribbonLimit).reverse();
+    if (!shown.length) {
+      ribbon.innerHTML = '<span class="text-xs text-slate-500 italic">No rounds played yet...</span>';
+      return;
     }
-    if (body) {
-      body.textContent = '';
-      for (const r of recent.slice(-tableLimit).reverse()) {
-        const tr = document.createElement('tr');
-        for (const text of [r.round, moveLabel(r.human), moveLabel(r.ai), WHO[r.result] || r.result]) {
-          const td = document.createElement('td');
-          td.textContent = text;
-          tr.appendChild(td);
+    ribbon.innerHTML = shown
+      .map((r) => {
+        let badgeStyle = 'bg-slate-800/80 border-slate-600/60 text-slate-300';
+        let tag = 'TIE';
+        if (r.result === 'ai') {
+          badgeStyle = 'bg-pink-500/15 border-pink-500/50 text-pink-300';
+          tag = 'AI';
+        } else if (r.result === 'human') {
+          badgeStyle = 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300';
+          tag = 'YOU';
         }
-        body.appendChild(tr);
-      }
-    }
+        return `
+          <div class="shrink-0 rounded-xl px-2 py-1 border ${badgeStyle} flex flex-col items-center min-w-[58px]">
+            <div class="text-[9px] font-mono opacity-75">R${r.round} · ${tag}</div>
+            <div class="text-xs sm:text-sm leading-tight mt-0.5">
+              ${EMOJI[r.human] || '?'}<span class="text-[10px] opacity-50 mx-0.5">v</span>${EMOJI[r.ai] || '?'}
+            </div>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function renderMatch() {
@@ -283,14 +300,78 @@ import { APP_CONFIG } from './config.js';
       summary = `Play rounds to complete the match. Draws in match: ${draws}.`;
     }
     setText('matchSummary', summary);
+    updateAutoMatchUI();
   }
 
   function matchComplete() {
     return GAME.matchEnabled && ui.matchHistory.length >= ui.matchLength;
   }
 
+  function autoMatchEnabled() {
+    const el = $('autoMatch');
+    return !!(el && el.checked);
+  }
+
+  function clearAutoNext() {
+    if (auto.timer) { clearTimeout(auto.timer); auto.timer = null; }
+  }
+
+  function stopAutoMatch() {
+    clearAutoNext();
+    auto.active = false;
+    updateCameraUI();
+  }
+
+  function updateAutoMatchUI() {
+    const enabled = autoMatchEnabled();
+    const label = $('autoMatchLabel');
+    if (label) label.textContent = `Auto-play ${ui.matchLength}-round match`;
+    const progress = $('autoMatchProgress');
+    if (progress) {
+      const nextRound = Math.min(ui.matchHistory.length + 1, ui.matchLength);
+      progress.textContent = `Round ${nextRound} / ${ui.matchLength}`;
+      progress.classList.toggle('hidden', !(enabled && mode === 'camera'));
+    }
+    const playAgain = $('matchPlayAgain');
+    if (playAgain) playAgain.textContent = `Play ${ui.matchLength} More (Keep AI Brain)`;
+    updateCameraUI();
+  }
+
+  function scheduleAutoNext(delayMs) {
+    clearAutoNext();
+    if (!auto.active || !autoMatchEnabled() || mode !== 'camera' || matchComplete()) return;
+    auto.timer = setTimeout(() => {
+      auto.timer = null;
+      if (!auto.active || !autoMatchEnabled() || mode !== 'camera' || matchComplete() || busy || cam.countdownActive) return;
+      if (!cam.running) {
+        stopAutoMatch();
+        toast('Camera stopped. Auto-play match paused.', 'warn');
+        return;
+      }
+      startCountdownRound();
+    }, delayMs);
+  }
+
+  function hideMatchComplete() {
+    show('matchCompleteOverlay', false);
+  }
+
+  function showMatchComplete() {
+    const played = ui.matchHistory.slice(0, ui.matchLength);
+    const humanWins = played.filter((r) => r.result === 'human').length;
+    const aiWins = played.filter((r) => r.result === 'ai').length;
+    const draws = played.filter((r) => r.result === 'draw').length;
+    const outcome = humanWins > aiWins ? 'You win' : (aiWins > humanWins ? 'You lose' : 'Draw');
+
+    setText('matchCompleteEyebrow', `${ui.matchLength}-ROUND MATCH COMPLETE`);
+    setText('matchResultHeadline', outcome);
+    setText('matchFinalTally', `You ${humanWins} – ${aiWins} AI · Ties ${draws}`);
+    setText('matchFinalNote', `Best streak: ${ui.bestStreak}. Person 2 can view prediction transparency on the dashboard.`);
+    updateAutoMatchUI();
+    show('matchCompleteOverlay', true);
+  }
+
   function renderState(state) {
-    setText('sid', state.session_id || '-');
     setText('sidDev', state.session_id || '-');
     updateViewerLink();
     renderScoreboard(state);
@@ -299,7 +380,6 @@ import { APP_CONFIG } from './config.js';
     // We only trim if server has fewer rounds (new session/restart edge case), not extend.
     const serverRounds = state.rounds_played || 0;
     if (ui.matchHistory.length > serverRounds) ui.matchHistory = ui.matchHistory.slice(-serverRounds);
-    const wrap = $('historyLogWrap'); if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
     renderMatch();
   }
 
@@ -310,32 +390,68 @@ import { APP_CONFIG } from './config.js';
 
   async function refresh() {
     if (!sid) return;
-    const limit = Math.max(parseInt(GAME.historyRibbonLimit, 10) || 12, parseInt(GAME.historyTableLimit, 10) || 12, 10);
+    const limit = clamp(parseInt(GAME.historyRibbonLimit, 10) || 12, 1, 200);
     const state = await api('/api/sessions/' + encodeURIComponent(sid) + '?recent=' + encodeURIComponent(String(limit)));
     renderState(state);
   }
 
-  // ---------- Result banner ----------
+  // ---------- Result card (right-hand panel; never covers the camera) ----------
+  const RESULT_STYLES = {
+    human: {
+      card: 'border-emerald-400/50 shadow-[0_0_18px_rgba(0,255,157,0.18)]',
+      headline: 'font-display text-base sm:text-lg font-black tracking-wide mb-2 text-emerald-300 glow-emerald-text',
+      pill: 'text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/10 border border-emerald-400/40 text-emerald-300',
+    },
+    ai: {
+      card: 'border-pink-400/50 shadow-[0_0_18px_rgba(255,0,127,0.18)]',
+      headline: 'font-display text-base sm:text-lg font-black tracking-wide mb-2 text-pink-400 glow-magenta-text',
+      pill: 'text-[10px] font-mono px-2 py-1 rounded bg-pink-500/10 border border-pink-400/40 text-pink-300',
+    },
+    draw: {
+      card: 'border-cyan-400/40 shadow-[0_0_18px_rgba(0,240,255,0.16)]',
+      headline: 'font-display text-base sm:text-lg font-black tracking-wide mb-2 text-cyan-300 glow-cyan-text',
+      pill: 'text-[10px] font-mono px-2 py-1 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300',
+    },
+    idle: {
+      card: 'border-cyan-400/25',
+      headline: 'font-display text-base sm:text-lg font-black tracking-wide mb-2 text-cyan-300 glow-cyan-text',
+      pill: 'text-[10px] font-mono px-2 py-1 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-300',
+    },
+  };
+
+  function applyResultStyle(kind) {
+    const style = RESULT_STYLES[kind] || RESULT_STYLES.idle;
+    const card = $('resultBanner');
+    if (card) card.className = 'glass-card rounded-2xl p-4 border ' + style.card;
+    const headline = $('resultHeadline');
+    if (headline) headline.className = style.headline;
+    const pill = $('resultRoundPill');
+    if (pill) pill.className = style.pill;
+  }
+
   function showResultBanner(payload) {
     const { human, ai, result, round } = payload;
-    const banner = $('resultBanner');
-    if (!banner) return;
-    banner.classList.remove('hidden', 'win', 'lose', 'draw');
-    banner.classList.add('animate-pop');
+    const card = $('resultBanner');
+    if (!card) return;
+    applyResultStyle(result === 'human' ? 'human' : (result === 'ai' ? 'ai' : 'draw'));
     setText('resultHeadline', HEADLINES[result] || WHO[result] || 'Result');
     setText('resultRoundPill', 'ROUND ' + round);
-    setText('revealPlayer', moveLabel(human));
-    setText('revealAi', moveLabel(ai));
-    let detail = 'The AI committed its move before you played. ';
+    setText('revealPlayer', EMOJI[human] || '❔');
+    setText('revealAi', EMOJI[ai] || '🤖');
+    let detail = `You threw ${LABELS[human] || human}; AI threw ${LABELS[ai] || ai}. `;
     detail += result === 'human' ? 'You broke the pattern this time.' : (result === 'ai' ? 'The mind reader predicted well.' : 'Same move, same moment.');
     if (ui.streak >= 2 && result === 'human') detail += ` Win streak: ${ui.streak}!`;
     if (GAME.matchEnabled && matchComplete()) detail += ' Match complete.';
     setText('resultDetail', detail);
+    // Re-trigger the subtle pop animation on each round.
+    card.classList.remove('animate-pop');
+    void card.offsetWidth;
+    card.classList.add('animate-pop');
   }
 
   // ---------- Game actions ----------
   function setChoicesDisabled(disabled) {
-    document.querySelectorAll('.choice').forEach((b) => (b.disabled = disabled));
+    document.querySelectorAll('.choice, [data-move]').forEach((b) => (b.disabled = disabled));
   }
 
   function updateLockBadge() {
@@ -354,6 +470,8 @@ import { APP_CONFIG } from './config.js';
   }
 
   async function newSession() {
+    hideMatchComplete();
+    stopAutoMatch();
     const created = await api('/api/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -370,14 +488,12 @@ import { APP_CONFIG } from './config.js';
     toast('');
     resetBanner();
     await refresh();
-    const wrap = $('historyLogWrap'); if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
     renderMatch();
     updateLockBadge();
   }
 
   function resetBanner() {
-    const banner = $('resultBanner');
-    if (banner) banner.classList.add('hidden');
+    applyResultStyle('idle');
     setText('resultHeadline', 'Pick your move.');
     setText('resultRoundPill', 'ROUND -');
     setText('revealPlayer', '❔');
@@ -386,9 +502,12 @@ import { APP_CONFIG } from './config.js';
   }
 
   function resetMatch(keepMessage) {
+    hideMatchComplete();
+    clearAutoNext();
     ui.matchHistory = [];
-    const wrap = historyLogWrap; if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
-      renderMatch();
+    renderMatch();
+    updateAutoMatchUI();
+    resetBanner();
     updateLockBadge();
     if (!keepMessage) toast('Match reset. The session and AI memory are still active.', 'good');
   }
@@ -438,7 +557,7 @@ import { APP_CONFIG } from './config.js';
       else if (r.result === 'ai') SoundFX.lose();
       else SoundFX.draw();
 
-      // Show round result in arena.
+      // Show round moves in the keyboard duel and the result in the side panel.
       setText('manualPlayerIcon', EMOJI[r.human] || '❔');
       setText('manualPlayerLabel', LABELS[r.human] || r.human);
       setText('manualAiIcon', EMOJI[r.ai] || '🤖');
@@ -480,6 +599,14 @@ import { APP_CONFIG } from './config.js';
         setChoicesDisabled(false);
         updateLockBadge();
         updateCameraUI();
+        updateAutoMatchUI();
+        if (matchComplete()) {
+          const wasAuto = auto.active || autoMatchEnabled();
+          stopAutoMatch();
+          if (wasAuto) showMatchComplete();
+        } else if (auto.active) {
+          scheduleAutoNext(GAME.autoNextRoundDelayMs);
+        }
       }, GAME.revealDurationMs);
     }
   }
@@ -501,7 +628,9 @@ import { APP_CONFIG } from './config.js';
     if (roundBtn) {
       const canRound = CAMERA.countdownEnabled && cam.running && !busy && !cam.countdownActive && !matchComplete();
       roundBtn.disabled = !canRound;
-      roundBtn.textContent = cam.countdownActive ? 'Countdown...' : 'Play round (Space)';
+      roundBtn.textContent = cam.countdownActive
+        ? 'Countdown...'
+        : (autoMatchEnabled() ? `START ${ui.matchLength}-ROUND MATCH (SPACE)` : 'PLAY ROUND (SPACE)');
     }
 
     if (overlay) {
@@ -520,17 +649,26 @@ import { APP_CONFIG } from './config.js';
 
     const dot = $('gestureDot');
     if (dot) {
-      dot.className = 'w-2.5 h-2.5 rounded-full ' + (cam.running ? 'bg-emerald-400 shadow-[0_0_8px_#00ff9d]' : 'bg-slate-500');
+      // Colour is applied inline by setCameraDetection; keep the neutral class as fallback.
+      dot.className = 'w-2.5 h-2.5 rounded-full ' + (cam.running ? '' : 'bg-slate-500');
     }
   }
 
   function setCameraStatus(text) { setText('cameraStatus', text); }
   function setCameraDetection(move, confidence, note) {
-    setText('cameraDetected', move ? moveLabel(move) : '-');
-    setText('cameraConfidence', Math.round((confidence || 0) * 100) + '%');
-    setText('cameraStability', note || 'Waiting...');
+    // The camera HUD badge is the single gesture readout (colour-coded to the gesture).
+    const color = gestureColor(move);
     const badge = $('gestureBadgeText');
-    if (badge) badge.textContent = move ? (moveLabel(move) + (confidence ? ` (${Math.round(confidence * 100)}%)` : '')) : 'No hand detected';
+    if (badge) {
+      badge.textContent = move ? (moveLabel(move) + (confidence ? ` (${Math.round(confidence * 100)}%)` : '')) : 'No hand detected';
+      badge.style.color = move ? color : '';
+      badge.style.textShadow = move ? `0 0 10px ${hexToRgba(color, 0.7)}` : 'none';
+    }
+    const dot = $('gestureDot');
+    if (dot) {
+      dot.style.backgroundColor = move ? color : '';
+      dot.style.boxShadow = move ? `0 0 8px ${color}` : '';
+    }
   }
 
   function autoLockEnabled() {
@@ -582,6 +720,13 @@ import { APP_CONFIG } from './config.js';
     ctx.clearRect(0, 0, canvas.width || 0, canvas.height || 0);
   }
 
+  function recognizedMoveFromResult(result) {
+    const top = result && result.gestures && result.gestures[0] && result.gestures[0][0];
+    const name = top ? top.categoryName : null;
+    const score = top ? top.score : 0;
+    return (name && GESTURE_TO_MOVE[name] && score >= MIN_CONFIDENCE) ? GESTURE_TO_MOVE[name] : null;
+  }
+
   function drawLandmarks(result) {
     const { canvas } = syncOverlaySize();
     if (!canvas) return;
@@ -596,13 +741,16 @@ import { APP_CONFIG } from './config.js';
     const landmarksList = result && result.landmarks ? result.landmarks : [];
     if (!landmarksList.length || !cam.drawingUtils) { ctx.restore(); return; }
 
+    // Colour-code the hand skeleton by the gesture currently detected (no glow, so the hand stays visible).
+    const strokeColor = gestureColor(recognizedMoveFromResult(result));
+
     for (const landmarks of landmarksList) {
       cam.drawingUtils.drawConnectors(landmarks, cam.GestureRecognizerClass.HAND_CONNECTIONS, {
-        color: CAMERA.overlay.connectorColor,
+        color: strokeColor,
         lineWidth: CAMERA.overlay.connectorLineWidth,
       });
       cam.drawingUtils.drawLandmarks(landmarks, {
-        color: CAMERA.overlay.landmarkColor,
+        color: (index) => (FINGERTIP_IDS.has(index) ? '#ffffff' : strokeColor),
         lineWidth: CAMERA.overlay.landmarkLineWidth,
         radius: CAMERA.overlay.landmarkRadius,
       });
@@ -661,7 +809,7 @@ import { APP_CONFIG } from './config.js';
   }
 
   function maybeAutoLockStableMove(move, score) {
-    if (cam.countdownActive) return; // countdown owns the round
+    if (cam.countdownActive || auto.active) return; // countdown / auto-play owns the round
     if (!autoLockEnabled() || busy || !cam.running || matchComplete()) return;
     if (Date.now() < cam.cooldownUntil) {
       setCameraDetection(move, score, 'Cooldown... show next sign after a moment.');
@@ -790,6 +938,7 @@ import { APP_CONFIG } from './config.js';
       stopCameraLoop();
       cam.rafId = requestAnimationFrame(detectLoop);
       updateCameraUI();
+      if (auto.active && autoMatchEnabled()) scheduleAutoNext(350);
     } catch (e) {
       cam.starting = false;
       cam.running = false;
@@ -808,7 +957,16 @@ import { APP_CONFIG } from './config.js';
     if (cam.countdownTimer) { clearTimeout(cam.countdownTimer); cam.countdownTimer = null; }
     cam.countdownActive = false;
     const overlay = $('countdownOverlay');
-    if (overlay) { overlay.classList.add('hidden'); overlay.classList.remove('shoot'); overlay.textContent = '3'; }
+    const text = $('countdownText');
+    const label = $('countdownLabel');
+    const hint = $('countdownHint');
+    if (overlay) overlay.classList.add('hidden');
+    if (text) {
+      text.textContent = '3';
+      text.className = 'font-display font-black text-6xl sm:text-7xl xl:text-8xl text-cyan-300 glow-cyan-text tracking-widest animate-pop';
+    }
+    if (label) label.textContent = 'Get ready';
+    if (hint) hint.textContent = 'Hold your sign steady at SHOOT';
     updateLockBadge();
     updateCameraUI();
   }
@@ -824,8 +982,9 @@ import { APP_CONFIG } from './config.js';
     if (!CAMERA.countdownEnabled) return;
     if (mode !== 'camera') return;
     if (cam.countdownActive || busy) return;
-    if (matchComplete()) { toast('Match complete. Reset the match or start a new player.', 'warn'); return; }
+    if (matchComplete()) { showMatchComplete(); return; }
     if (!cam.running) { toast('Start the camera first. Auto-lock also works when the camera is running.', 'warn'); return; }
+    if (autoMatchEnabled()) auto.active = true;
 
     SoundFX.unlock();
     cam.countdownActive = true;
@@ -835,25 +994,38 @@ import { APP_CONFIG } from './config.js';
     updateCameraUI();
 
     const overlay = $('countdownOverlay');
+    const text = $('countdownText');
+    const label = $('countdownLabel');
+    const hint = $('countdownHint');
     const steps = (CAMERA.countdownSteps && CAMERA.countdownSteps.length) ? CAMERA.countdownSteps : ['3', '2', '1', 'SHOOT!'];
     let i = 0;
 
     const runStep = () => {
       if (!cam.countdownActive) return;
-      const step = steps[i];
-      const text = $('countdownText');
+      const step = String(steps[i]);
+      const isShoot = step.toUpperCase().includes('SHOOT');
       if (text) {
         text.textContent = step;
-        text.className = 'font-display font-black text-6xl sm:text-8xl tracking-widest animate-pop ' + (String(step).toUpperCase().includes('SHOOT') ? 'text-pink-400 glow-magenta-text' : 'text-cyan-300 glow-cyan-text');
+        text.className = 'font-display font-black tracking-widest ' + (isShoot
+          ? 'text-5xl sm:text-6xl xl:text-7xl text-pink-400 glow-magenta-text'
+          : 'text-6xl sm:text-7xl xl:text-8xl text-cyan-300 glow-cyan-text');
+        // Retrigger pop animation (reference-style).
+        text.classList.remove('animate-pop');
+        void text.offsetWidth;
+        text.classList.add('animate-pop');
       }
+      if (label) label.textContent = isShoot ? 'Now!' : 'Get ready';
+      if (hint) hint.textContent = isShoot ? 'Show your sign now' : 'Hold your sign steady at SHOOT';
       if (overlay) overlay.classList.remove('hidden');
-      if (String(step).toUpperCase().includes('SHOOT')) {
+
+      if (isShoot) {
         SoundFX.shoot();
         cam.countdownTimer = setTimeout(async () => {
           const move = getCountdownMove();
           clearCountdown();
           if (!move) {
             toast('No clear hand gesture detected at SHOOT. Hold Rock, Paper, or Scissors steady and try again.', 'warn');
+            if (auto.active && autoMatchEnabled()) scheduleAutoNext(GAME.autoRetryDelayMs);
             return;
           }
           await play(move, 'camera');
@@ -879,20 +1051,29 @@ import { APP_CONFIG } from './config.js';
     show('webcamStage', isCamera);
     show('manualStage', !isCamera);
     show('gestureHud', isCamera);
-    $('modeButtons').classList.toggle('active', !isCamera);
-    $('modeCamera').classList.toggle('active', isCamera);
-    $('modeButtons').setAttribute('aria-pressed', String(!isCamera));
-    $('modeCamera').setAttribute('aria-pressed', String(isCamera));
-    setText('modeHelp', isCamera
-      ? 'Use camera countdown or auto-lock. The AI has already locked its response for this round.'
-      : 'Pick your move. The AI has already locked its response for this round.');
+    const btnMode = $('modeButtons');
+    const camMode = $('modeCamera');
+    if (btnMode) {
+      btnMode.classList.toggle('active', !isCamera);
+      btnMode.classList.toggle('mode-active', !isCamera);
+      btnMode.setAttribute('aria-pressed', String(!isCamera));
+    }
+    if (camMode) {
+      camMode.classList.toggle('active', isCamera);
+      camMode.classList.toggle('mode-active', isCamera);
+      camMode.setAttribute('aria-pressed', String(isCamera));
+    }
     setText('arenaStatus', isCamera ? (cam.running ? 'Camera live' : 'Camera ready') : 'Ready');
+    updateAutoMatchUI();
   }
 
   async function setMode(next, options) {
     const opts = options || {};
     mode = next;
     clearCountdown();
+    stopAutoMatch();
+    const autoToggle = $('autoMatch');
+    if (autoToggle) autoToggle.checked = false;
     syncModeUI();
     if (mode !== 'camera') {
       stopCamera();
@@ -926,7 +1107,6 @@ import { APP_CONFIG } from './config.js';
     try {
       SoundFX.init();
       populateMatchOptions();
-      const wrap = historyLogWrap; if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
       renderMatch();
 
       const kinds = await api('/api/ai-kinds');
@@ -968,12 +1148,51 @@ import { APP_CONFIG } from './config.js';
         });
       }
 
+      const autoMatchToggle = $('autoMatch');
+      if (autoMatchToggle) {
+        autoMatchToggle.addEventListener('change', () => {
+          if (autoMatchToggle.checked) {
+            auto.active = true;
+            SoundFX.unlock();
+            updateAutoMatchUI();
+            if (matchComplete()) { showMatchComplete(); return; }
+            if (cam.running && mode === 'camera' && !busy && !cam.countdownActive) {
+              scheduleAutoNext(350);
+            } else if (!cam.running) {
+              toast('Start the camera to begin the auto-play match.', '');
+            }
+          } else {
+            stopAutoMatch();
+            updateAutoMatchUI();
+          }
+        });
+      }
+
+      const matchDismiss = $('matchDismiss');
+      if (matchDismiss) matchDismiss.addEventListener('click', () => hideMatchComplete());
+      const matchPlayAgain = $('matchPlayAgain');
+      if (matchPlayAgain) matchPlayAgain.addEventListener('click', () => {
+        hideMatchComplete();
+        resetMatch(true);
+        if (autoMatchToggle) autoMatchToggle.checked = true;
+        auto.active = true;
+        updateAutoMatchUI();
+        if (cam.running && mode === 'camera') scheduleAutoNext(350);
+        else toast('Start the camera to begin the next match.', '');
+      });
+      const matchResetVisitor = $('matchResetVisitor');
+      if (matchResetVisitor) matchResetVisitor.addEventListener('click', () => {
+        hideMatchComplete();
+        if (autoMatchToggle) autoMatchToggle.checked = false;
+        stopAutoMatch();
+        newSession().catch((e) => say(e.message));
+      });
+
       const matchLength = $('matchLength');
       if (matchLength) {
         matchLength.addEventListener('change', () => {
           ui.matchLength = clamp(parseInt(matchLength.value, 10) || GAME.defaultMatchRounds, 1, 99);
-          const wrap = historyLogWrap; if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
-      renderMatch();
+          renderMatch();
           updateLockBadge();
         });
       }
@@ -998,7 +1217,7 @@ import { APP_CONFIG } from './config.js';
         }
       });
 
-      window.addEventListener('beforeunload', stopCamera);
+      window.addEventListener('beforeunload', () => { clearAutoNext(); stopCamera(); });
       document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'camera') stopCamera(); });
 
       const initialMode = (UI.defaultInputMode === 'buttons' || UI.defaultInputMode === 'camera') ? UI.defaultInputMode : 'camera';
@@ -1009,8 +1228,7 @@ import { APP_CONFIG } from './config.js';
 
       const old = stored();
       if (old) {
-        try { sid = old; await refresh(); const wrap = historyLogWrap; if (wrap && GAME.historyLogMaxHeightPx) wrap.style.maxHeight = String(GAME.historyLogMaxHeightPx) + 'px';
-      renderMatch(); updateLockBadge(); return; } catch (e) { /* unknown session: start a new one */ }
+        try { sid = old; await refresh(); renderMatch(); updateLockBadge(); return; } catch (e) { /* unknown session: start a new one */ }
       }
       await newSession();
     } catch (e) {

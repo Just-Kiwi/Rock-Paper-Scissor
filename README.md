@@ -125,6 +125,8 @@ Notes:
 - **Streaks:** current win streak and best streak (session-based UI feedback).
 - **Best-of-N match mode:** default 10 rounds (configurable in `static/config.js`), with progress and end-of-match summary.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
+- **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the Person 2 dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
+- **Last-round result:** win, loss and draw outcomes appear in the right-hand status panel, so the result never covers the webcam view.
 - **Fair-play indicator:** the player page shows that the AI move is locked before the round resolves, but it does **not** reveal the AI's committed move. Prediction details remain on the viewer dashboard.
 
 ## Play from the terminal (CLI)
@@ -201,14 +203,14 @@ Notes:
 
 Edit `static/config.js` to change browser-side behaviour in one place, including:
 
-- **UI:** key mappings, move labels/emojis, result labels/headlines
-- **Game (new):** `matchEnabled`, `defaultMatchRounds`, `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `revealDurationMs`
+- **UI:** key mappings, move labels/emojis, result labels/headlines, `defaultInputMode`, `inputModeOrder`
+- **Game (new):** `matchEnabled`, `defaultMatchRounds`, `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `revealDurationMs`, `historyRibbonLimit` (Last N ribbon on the player page)
 - **Sound (new):** `enabledByDefault`, `storageKey`, `volume`
-- **Camera:** gesture mapping, confidence/stability/cooldown, auto-lock (`autoLockEnabled`, `autoLockDelayMs`)
+- **Camera:** gesture mapping, confidence/stability/cooldown, auto-lock (`autoLockEnabled`, `autoLockDelayMs`), `autoStartOnLoad`
 - **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
 - **Camera model/assets:** MediaPipe vision bundle/wasm/model URLs, delegate, video constraints
 - **Camera overlay:** connector/landmark colours, line width, radius
-- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap)
+- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap), `recentRibbonLimit` (Last N ribbon)
 
 Example: hand landmark connector thickness is controlled by:
 
