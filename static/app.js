@@ -406,6 +406,9 @@ import { APP_CONFIG } from './config.js';
     // We only trim if server has fewer rounds (new session/restart edge case), not extend.
     const serverRounds = state.rounds_played || 0;
     if (ui.matchHistory.length > serverRounds) ui.matchHistory = ui.matchHistory.slice(-serverRounds);
+    // The latest round's recorded AI prediction (for the post-round reveal).
+    const latestRound = (state.recent || []).slice(-1)[0];
+    ui.lastExpected = latestRound ? (latestRound.expected_human || null) : null;
     renderMatch();
   }
 
@@ -464,6 +467,23 @@ import { APP_CONFIG } from './config.js';
     if (ui.streak >= 2 && result === 'human') detail += ` Win streak: ${ui.streak}!`;
     if (GAME.matchEnabled && matchComplete()) detail += ' Match complete.';
     setText('resultDetail', detail);
+
+    // Post-round transparency: what the AI predicted you would throw this round
+    // (revealed only after the round is over, so it can never be exploited).
+    const expected = ui.lastExpected;
+    const reveal = $('predictionReveal');
+    if (reveal) {
+      if (expected && LABELS[expected]) {
+        const hit = expected === human;
+        reveal.textContent = hit
+          ? `It expected ${EMOJI[expected]} ${LABELS[expected]} — you played exactly that.`
+          : `It expected ${EMOJI[expected]} ${LABELS[expected]}, but you threw ${EMOJI[human] || ''} ${LABELS[human] || human} instead.`;
+        reveal.className = 'text-[11px] mt-1 ' + (hit ? 'text-pink-300' : 'text-slate-400');
+      } else {
+        reveal.textContent = '';
+        reveal.className = 'text-[11px] mt-1';
+      }
+    }
     // Re-trigger the subtle pop animation on each round.
     card.classList.remove('animate-pop');
     void card.offsetWidth;
@@ -518,6 +538,8 @@ import { APP_CONFIG } from './config.js';
     setText('revealPlayer', '❔');
     setText('revealAi', '🤖');
     setText('resultDetail', 'Play a round to start the match.');
+    const reveal = $('predictionReveal');
+    if (reveal) { reveal.textContent = ''; reveal.className = 'text-[11px] mt-1'; }
   }
 
   function resetMatch(keepMessage) {
@@ -581,13 +603,14 @@ import { APP_CONFIG } from './config.js';
       setText('manualPlayerLabel', LABELS[r.human] || r.human);
       setText('manualAiIcon', EMOJI[r.ai] || '🤖');
       setText('manualAiLabel', (LABELS[r.ai] || r.ai) + ' (AI)');
+
+      await refresh(); // brings in this round's recorded AI prediction before the banner shows it
+
       showResultBanner(r);
 
       if (ui.streak > 0 && ui.streak % GAME.streakCelebrationEvery === 0 && r.result === 'human') {
         toast(`🔥 ${ui.streak}-win streak! The AI is still adapting...`, 'good');
       }
-
-      await refresh();
 
       if (source === 'camera') {
         cam.stableMove = null;
