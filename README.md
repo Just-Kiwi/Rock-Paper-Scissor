@@ -99,7 +99,7 @@ After the server starts, open:
 
 ### Camera mode (browser hand-sign recognition)
 
-The player page opens in **Webcam (Camera)** mode by default, with **Buttons / Keyboard** as the second option (configurable in `static/config.js`).
+The player page opens in **Webcam (Camera)** mode by default, with **Buttons / Keyboard** as the second option (configurable in `static/config.js`). The Webcam/Keyboard toggle stays visible in both modes, and the single camera button doubles as Start/Stop camera.
 
 1. On the Player page, click **Start camera** and allow browser camera permission.
 2. Show a clear hand sign:
@@ -107,15 +107,13 @@ The player page opens in **Webcam (Camera)** mode by default, with **Buttons / K
    - ✋ `Open_Palm` = paper
    - ✌️ `Victory` = scissors
 3. Use one of these round flows:
-   - **Play round (countdown):** press **Play round** (or `Space`) for a 3-2-1-SHOOT countdown, then hold your sign at **SHOOT**.
-   - **Auto-lock (default):** hold a stable sign and it auto-plays after the configured delay.
+   - **Play round (countdown):** press **PLAY ROUND** (or `Space`) for a 3-2-1-SHOOT countdown, then hold your sign at **SHOOT**.
+   - **Auto-play (optional):** tick the **Auto-play** checkbox to *arm* it - the button becomes **START AUTOPLAY** and pressing it chains 3-2-1-SHOOT rounds automatically. Unchecking disarms it.
 
 Notes:
 - By default the app selects webcam mode first but does **not** auto-start the camera on page load (`camera.autoStartOnLoad: false`), so there is no immediate permission prompt.
-- The **Start camera** button appears in the camera area for quick access; detection runs **locally in your browser** (on-device) and no video/images are uploaded to the backend.
-- The **Show landmark** toggle displays hand landmarks for debugging/visibility.
-- The **Auto-lock** toggle enables/disables automatic submission after a stable gesture.
-- During an active countdown, the countdown owns the round (auto-lock submission is paused to prevent double-submits).
+- The camera display keeps the webcam's full width: the arena follows the camera's real aspect ratio, and the hand skeleton is colour-coded per gesture (Rock = magenta, Paper = emerald, Scissors = cyan). Detection runs **locally in your browser** (on-device); no video/images are uploaded to the backend.
+- The **Show landmarks** toggle displays the colour-coded hand skeleton.
 - Camera rounds are submitted to the same API with `source: "camera"`.
 - If camera/model loading fails (no camera, permission denied, or no internet for model assets), switch to **Buttons / Keyboard** and use buttons/keys `1,2,3`.
 
@@ -123,8 +121,9 @@ Notes:
 
 - **Scoreboard:** You / AI / Draws, rounds played, and AI win rate (decisive rounds).
 - **Streaks:** current win streak and best streak (session-based UI feedback).
-- **Best-of-N match mode:** default 10 rounds (configurable in `static/config.js`), with progress and end-of-match summary.
-- **Auto-play match:** arm it in the controls row (with its own rounds selector) and the 3-2-1-SHOOT countdown rounds chain automatically; an arena `MATCH: X / N` badge and a round-aware countdown announce progress, and a full-screen summary ends the match.
+- **Endless play (default):** with no round count selected the tally simply keeps counting - the game never locks. **Best-of-N** matches (5/10/15) still end with a full-screen summary.
+- **Auto-play match:** the checkbox only *arms* it (with its own rounds selector next to the toggle, including Endless); pressing **START AUTOPLAY** officially begins the chained 3-2-1-SHOOT rounds. An arena `MATCH: X / N` badge and a round-aware countdown ("Round X of N") announce progress; a full-viewport results announcement (plain *You win / You lose / Draw* + final tally) ends a fixed-length match, with **Play N More**, **Reset for Next Visitor** and **Dismiss** actions.
+- **Per-round prediction reveal:** after each round resolves, the Last Round panel shows what the AI *expected* you to throw (highlighted when it read you right). It is revealed only after the round is over, so it can never be exploited against the AI's pre-locked move.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
 - **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the Person 2 dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
 - **Last-round result:** win, loss and draw outcomes appear in the right-hand status panel, so the result never covers the webcam view.
@@ -205,13 +204,13 @@ Notes:
 Edit `static/config.js` to change browser-side behaviour in one place, including:
 
 - **UI:** key mappings, move labels/emojis, result labels/headlines, `defaultInputMode`, `inputModeOrder`
-- **Game (new):** `matchEnabled`, `defaultMatchRounds`, `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `revealDurationMs`, `historyRibbonLimit` (Last N ribbon on the player page)
+- **Game (new):** `matchEnabled`, `defaultMatchRounds` (`0` = endless play), `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `autoRetryDelayMs`, `revealDurationMs`, `historyRibbonLimit` (Last N ribbon on the player page)
 - **Sound (new):** `enabledByDefault`, `storageKey`, `volume`
-- **Camera:** gesture mapping, confidence/stability/cooldown, auto-lock (`autoLockEnabled`, `autoLockDelayMs`), `autoStartOnLoad`
+- **Camera:** gesture mapping, confidence/stability, gesture colours, `autoStartOnLoad`
 - **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
 - **Camera model/assets:** MediaPipe vision bundle/wasm/model URLs, delegate, video constraints
 - **Camera overlay:** connector/landmark colours, line width, radius
-- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap), `recentRibbonLimit` (Last N ribbon)
+- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap), `recentRibbonLimit` (Last N ribbon), `brains` (the curated AI-brain options Person 2 can switch between)
 
 Example: hand landmark connector thickness is controlled by:
 
