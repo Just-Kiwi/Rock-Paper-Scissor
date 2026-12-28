@@ -70,14 +70,20 @@
     }
 
     /* Desktop fit: the arena keeps the camera's aspect ratio (full width, no
-       crop) and both columns use their natural heights, centred vertically —
-       no content pinned to the screen edges. */
+       crop). The play-settings card grows to the right column's height so both
+       columns end together — without changing the overall page height. */
     @media (min-width: 1280px) and (min-height: 620px) {
-      .fit-col { justify-content: center; }
+      .fit-col { justify-content: flex-start; }
       .fit-arena {
         flex: 0 1 auto;
         width: 100%;
         min-height: 0;
+      }
+      main > section > .glass-card:not(.fit-arena) {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        justify-content: center; /* keep the controls row centred in the taller card */
       }
       .fit-aside { gap: 4px; }
       .fit-aside > .glass-card { padding-top: 8px !important; padding-bottom: 8px !important; }
