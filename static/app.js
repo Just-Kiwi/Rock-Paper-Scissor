@@ -1092,23 +1092,9 @@ import { APP_CONFIG } from './config.js';
     }
   }
 
-  function populateMatchOptions() {
-    const sel = $('matchLength');
-    if (!sel) return;
-    sel.textContent = '';
-    for (const n of roundsOptions()) {
-      const o = document.createElement('option');
-      o.value = String(n);
-      o.textContent = roundsOptionText(n);
-      sel.appendChild(o);
-    }
-    sel.value = String(clamp(parseInt(ui.matchLength, 10) || 0, 0, 99));
-  }
-
   async function start() {
     try {
       SoundFX.init();
-      populateMatchOptions();
       populateAutoMatchRounds();
       renderMatch();
 
@@ -1187,14 +1173,7 @@ import { APP_CONFIG } from './config.js';
       });
 
       const matchLength = $('matchLength');
-      if (matchLength) {
-        matchLength.addEventListener('change', () => {
-          // 0 = endless
-          ui.matchLength = clamp(parseInt(matchLength.value, 10) || 0, 0, 99);
-          renderMatch(); // also re-syncs the auto-play rounds selector + labels
-          updateLockBadge();
-        });
-      }
+      if (matchLength) matchLength.remove(); // legacy element; the play-controls selector is the only editor now
       $('resetMatch').addEventListener('click', () => { resetMatch(false); });
 
       // The viewer may start a new session (different AI brain) on the dashboard;
