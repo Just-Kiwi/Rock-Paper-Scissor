@@ -92,6 +92,11 @@ def create_app(db_path=None, seed=None):
 
     @app.get("/", include_in_schema=False)
     def index():
+        # Title/hook page: what the game is, then into the real game.
+        return FileResponse(os.path.join(STATIC_DIR, "title.html"))
+
+    @app.get("/play", include_in_schema=False)
+    def play():
         return FileResponse(os.path.join(STATIC_DIR, "index.html"))
 
     @app.get("/viewer", include_in_schema=False)

@@ -156,8 +156,11 @@ def test_prediction_endpoint_shows_human_prediction_not_ai_move(client):
 
 
 def test_website_and_docs_are_served(client):
+    # "/" is the title/hook page; the game itself lives at "/play".
     assert client.get("/").status_code == 200
-    assert "Scissors" in client.get("/").text
+    assert "TAP TO PLAY" in client.get("/").text
+    assert client.get("/play").status_code == 200
+    assert "Scissors" in client.get("/play").text
     assert client.get("/static/app.js").status_code == 200
     assert client.get("/static/theme.css").status_code == 200
     assert client.get("/viewer").status_code == 200

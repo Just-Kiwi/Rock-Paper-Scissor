@@ -75,8 +75,9 @@ Stop the server with `Ctrl+C`.
 
 After the server starts, open:
 
-- **Player page (Person 1):** `http://127.0.0.1:8000/` (or `http://localhost:8000/`)
-- **Prediction dashboard (Person 2):** `http://127.0.0.1:8000/viewer?session=<SESSION_ID>`
+- **Title page (hook):** `http://127.0.0.1:8000/` — what the game is, then **TAP TO PLAY** (works with a mouse tap or a touchscreen tap)
+- **Player page (Person 1):** `http://127.0.0.1:8000/play` — the game itself; nothing starts or changes automatically
+- **Prediction dashboard (Person 2):** `http://127.0.0.1:8000/viewer?session=<SESSION_ID>` (second screen)
 - **API docs (Swagger):** `http://127.0.0.1:8000/docs`
 - **Health check:** `http://127.0.0.1:8000/health`
 

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Can you beat the mind reader? Throw rock, paper or scissors against an AI that studies your pattern before every round." />
+  <title>Beat the Mind Reader — Rock Paper Scissors AI</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✊</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/theme.css" />
+  <style>
+    /* Title-page specifics (shared primitives live in theme.css). */
+    .title-gesture {
+      line-height: 1;
+      filter: drop-shadow(0 6px 22px rgba(0, 0, 0, 0.55));
+      user-select: none;
+    }
+    .start-button { min-height: 84px; font-size: 1.35rem; letter-spacing: 0.14em; }
+    @media (min-width: 640px) { .start-button { min-height: 96px; font-size: 1.6rem; } }
+    /* Gentle entrance so the page feels alive without any JS. */
+    .title-pop { animation: popIn 0.32s ease-out both; }
+    .title-pop-2 { animation: popIn 0.32s ease-out 0.12s both; }
+    .title-pop-3 { animation: popIn 0.32s ease-out 0.24s both; }
+    .title-pop-4 { animation: popIn 0.32s ease-out 0.36s both; }
+  </style>
+</head>
+<body>
+  <main class="min-h-[100dvh] flex flex-col items-center justify-center text-center px-4 py-8 gap-6">
+
+    <!-- Gestures: the three signs you can throw -->
+    <div class="title-pop flex items-end gap-4 sm:gap-6 text-5xl sm:text-7xl" aria-hidden="true">
+      <span class="title-gesture">✊</span>
+      <span class="title-gesture">✋</span>
+      <span class="title-gesture">✌️</span>
+    </div>
+
+    <!-- Title -->
+    <div class="title-pop-2">
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <h1 class="font-display text-2xl sm:text-4xl xl:text-5xl font-extrabold tracking-wide text-white glow-cyan-text leading-tight">ROCK PAPER SCISSORS</h1>
+        <span class="font-display text-[10px] sm:text-xs tracking-widest px-2.5 py-1 rounded-md border border-pink-400/45 text-pink-300 bg-pink-500/10 glow-magenta-text">BEAT THE MIND READER</span>
+      </div>
+      <p class="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
+        You throw Rock, Paper, Scissors — the AI studies your pattern,
+        <span class="text-cyan-300 font-semibold">locks its move before you throw</span>, and dares you to outsmart it.
+      </p>
+      <p class="mt-1.5 max-w-xl text-[11px] sm:text-xs text-slate-400">
+        An AI &amp; Data demo: your choices become data the machine learns from, round by round.
+      </p>
+    </div>
+
+    <!-- Start: one big target, works the same with a mouse or a finger -->
+    <div class="title-pop-3 w-full max-w-md">
+      <a href="/play" class="btn-neon btn-cyan start-button w-full flex items-center justify-center gap-3 rounded-2xl font-display font-bold text-white"
+         aria-label="Start playing Rock Paper Scissors against the AI">
+        <span>TAP TO PLAY</span>
+        <span aria-hidden="true" class="text-xl sm:text-2xl">→</span>
+      </a>
+      <p class="mt-2.5 text-[11px] text-slate-400">Webcam hand gestures or keyboard — your choice inside.</p>
+    </div>
+
+    <!-- Second-screen hint for the booth setup -->
+    <footer class="title-pop-4 mt-2 text-[11px] sm:text-xs text-slate-500">
+      Person 2 on the second screen:
+      <a href="/viewer" class="text-cyan-300/90 hover:text-cyan-200 underline decoration-cyan-400/40 underline-offset-2">open the AI dashboard</a>
+      <span class="mx-1.5 text-slate-600">·</span>
+      <span class="font-mono">/viewer</span>
+    </footer>
+  </main>
+</body>
+</html>
