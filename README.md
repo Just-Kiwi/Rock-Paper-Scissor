@@ -205,7 +205,7 @@ Notes:
 Edit `static/config.js` to change browser-side behaviour in one place, including:
 
 - **UI:** key mappings, move labels/emojis, result labels/headlines, `defaultInputMode`, `inputModeOrder`
-- **Game (new):** `matchEnabled`, `defaultMatchRounds` (`0` = endless play), `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `autoRetryDelayMs`, `revealDurationMs`, `idleReturnToTitleMs` (inactivity timeout: after this long with no click/tap/keypress the player page returns to the title page; `0` = off), `historyRibbonLimit` (Last N ribbon on the player page)
+- **Game (new):** `matchEnabled`, `defaultMatchRounds` (`0` = endless play), `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `autoRetryDelayMs`, `revealDurationMs`, `idleReturnToTitleMs` (inactivity timeout: after 90 s with no click/tap/keypress the player page returns to the title page; `0` = off), `historyRibbonLimit` (Last N ribbon on the player page)
 - **Sound (new):** `enabledByDefault`, `storageKey`, `volume`
 - **Camera:** gesture mapping, confidence/stability, gesture colours, `autoStartOnLoad`
 - **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
