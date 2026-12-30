@@ -67,8 +67,9 @@ export const APP_CONFIG = {
     stableFrames: 6,
 
     // Start camera/model automatically on page load when camera mode is the default.
-    // false = select webcam mode first but wait for "Start camera" (no immediate permission prompt).
-    autoStartOnLoad: false,
+    // true = the permission prompt (or, once granted, a live camera) happens on
+    // entering /play — no "Start camera" click needed.
+    autoStartOnLoad: true,
 
     // Countdown "Play round" flow (camera mode).
     countdownEnabled: true,
