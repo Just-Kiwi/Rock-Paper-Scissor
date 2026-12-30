@@ -57,18 +57,18 @@
         <h1 class="font-display text-2xl sm:text-4xl xl:text-5xl font-extrabold tracking-wide text-white glow-cyan-text leading-tight">ROCK PAPER SCISSORS</h1>
         <span class="font-display text-[10px] sm:text-xs tracking-widest px-2.5 py-1 rounded-md border border-pink-400/45 text-pink-300 bg-pink-500/10 glow-magenta-text">BEAT THE MIND READER</span>
       </div>
-      <p class="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
+      <p class="mt-3 max-w-xl mx-auto text-sm sm:text-base text-slate-300">
         You throw Rock, Paper, Scissors — the AI studies your pattern,
         <span class="text-cyan-300 font-semibold">locks its move before you throw</span>, and dares you to outsmart it.
       </p>
-      <p class="mt-1.5 max-w-xl text-[11px] sm:text-xs text-slate-400">
+      <p class="mt-1.5 max-w-xl mx-auto text-[11px] sm:text-xs text-slate-400">
         An AI &amp; Data demo: your choices become data the machine learns from, round by round.
       </p>
     </div>
 
     <!-- Start: one big target, works the same with a mouse or a finger -->
     <div class="title-pop-3 w-full max-w-md">
-      <a href="/play" class="btn-neon btn-cyan start-button w-full flex items-center justify-center gap-3 rounded-2xl font-display font-bold text-white"
+      <a id="startPlay" href="/play" class="btn-neon btn-cyan start-button w-full flex items-center justify-center gap-3 rounded-2xl font-display font-bold text-white"
          aria-label="Start playing Rock Paper Scissors against the AI">
         <span>TAP TO PLAY</span>
         <span aria-hidden="true" class="text-xl sm:text-2xl">→</span>
@@ -84,5 +84,13 @@
       <span class="font-mono">/viewer</span>
     </footer>
   </main>
+
+  <script>
+    // Every "TAP TO PLAY" hands the game a fresh visitor: the flag tells /play
+    // to ignore the previous session (localStorage) and start a new one.
+    document.getElementById('startPlay').addEventListener('click', function () {
+      try { sessionStorage.setItem('rps.freshSession', '1'); } catch (e) { /* ignore */ }
+    });
+  </script>
 </body>
 </html>

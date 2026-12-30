@@ -1245,7 +1245,15 @@ import { APP_CONFIG } from './config.js';
       updateLockBadge();
       updateCameraUI();
 
-      const old = stored();
+      // "TAP TO PLAY" on the title page sets a one-time flag: this visitor starts
+      // a fresh session instead of restoring the previous visitor's game.
+      let freshStart = false;
+      try {
+        freshStart = sessionStorage.getItem('rps.freshSession') === '1';
+        sessionStorage.removeItem('rps.freshSession');
+      } catch (e) { /* sessionStorage unavailable: behave as before */ }
+
+      const old = freshStart ? null : stored();
       if (old) {
         try { sid = old; await refresh(); renderMatch(); updateLockBadge(); return; } catch (e) { /* unknown session: start a new one */ }
       }
