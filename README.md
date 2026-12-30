@@ -126,7 +126,7 @@ Notes:
 - **Auto-play match:** the checkbox only *arms* it (with its own rounds selector next to the toggle, including Endless); pressing **START AUTOPLAY** officially begins the chained 3-2-1-SHOOT rounds. An arena `MATCH: X / N` badge and a round-aware countdown ("Round X of N") announce progress; a full-viewport results announcement (plain *You win / You lose / Draw* + final tally) ends a fixed-length match, with **Play N More**, **Reset for Next Visitor** and **Dismiss** actions.
 - **Per-round prediction reveal:** after each round resolves, the Last Round panel shows what the AI *expected* you to throw (highlighted when it read you right). It is revealed only after the round is over, so it can never be exploited against the AI's pre-locked move.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
-- **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the viewer dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
+- **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the viewer dashboard a "Your Move Patterns" heatmap (chance of your next move given your previous move - the data the Pattern brain reads) plus the same Last 12 ribbon.
 - **Last-round result:** win, loss and draw outcomes appear in the right-hand status panel, so the result never covers the webcam view.
 - **Fair-play indicator:** the player page shows that the AI move is locked before the round resolves, but it does **not** reveal the AI's committed move. Prediction details remain on the viewer dashboard.
 
