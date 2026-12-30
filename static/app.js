@@ -1179,10 +1179,11 @@ import { APP_CONFIG } from './config.js';
       });
       const matchResetVisitor = $('matchResetVisitor');
       if (matchResetVisitor) matchResetVisitor.addEventListener('click', () => {
-        hideMatchComplete();
-        if (autoMatchToggle) autoMatchToggle.checked = false;
+        // The visitor is done: return to the title page. The next "TAP TO PLAY"
+        // starts a fresh session, so there is nothing to create here.
         stopAutoMatch();
-        newSession().catch((e) => say(e.message));
+        if (autoMatchToggle) autoMatchToggle.checked = false;
+        location.href = '/';
       });
 
       const matchLength = $('matchLength');
@@ -1238,6 +1239,23 @@ import { APP_CONFIG } from './config.js';
 
       window.addEventListener('beforeunload', () => { clearAutoNext(); stopCamera(); });
       document.addEventListener('visibilitychange', () => { if (document.hidden && mode !== 'camera') stopCamera(); });
+
+      // Idle timeout: if a visitor stops responding, return to the title page so
+      // the next visitor starts clean. Any click/tap/keypress counts as activity,
+      // and a round still in progress postpones the check (never interrupt play).
+      const idleReturnMs = GAME.idleReturnToTitleMs || 0;
+      let idleReturnTimer = null;
+      const armIdleReturn = () => {
+        if (!idleReturnMs) return;
+        clearTimeout(idleReturnTimer);
+        idleReturnTimer = setTimeout(() => {
+          if (busy || cam.countdownActive) { armIdleReturn(); return; }
+          location.href = '/';
+        }, idleReturnMs);
+      };
+      ['click', 'pointerdown', 'keydown'].forEach((type) =>
+        document.addEventListener(type, armIdleReturn, { passive: true }));
+      armIdleReturn();
 
       const initialMode = (UI.defaultInputMode === 'buttons' || UI.defaultInputMode === 'camera') ? UI.defaultInputMode : 'camera';
       const shouldAutoStartCamera = !!(initialMode === 'camera' && CAMERA.autoStartOnLoad);

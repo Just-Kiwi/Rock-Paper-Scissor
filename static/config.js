@@ -41,6 +41,10 @@ export const APP_CONFIG = {
     autoRetryDelayMs: 1600,
     // Reveal banner duration before controls unlock (ms).
     revealDurationMs: 1400,
+    // Inactivity timeout on the player page (ms): any click/tap/keypress resets
+    // the timer; after this long without activity the page returns to the title
+    // page (/) so the next visitor starts clean. 0 disables the timeout.
+    idleReturnToTitleMs: 30000,
 
     // Compact "Last N" history ribbon (reference-style).
     historyRibbonLimit: 12,

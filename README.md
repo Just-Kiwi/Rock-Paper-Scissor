@@ -123,7 +123,7 @@ Notes:
 - **Scoreboard:** You / AI / Draws, rounds played, and AI win rate (decisive rounds).
 - **Streaks:** current win streak and best streak (session-based UI feedback).
 - **Endless play (default):** with no round count selected the tally simply keeps counting - the game never locks. **Best-of-N** matches (5/10/15) still end with a full-screen summary.
-- **Auto-play match:** the checkbox only *arms* it (with its own rounds selector next to the toggle, including Endless); pressing **START AUTOPLAY** officially begins the chained 3-2-1-SHOOT rounds. An arena `MATCH: X / N` badge and a round-aware countdown ("Round X of N") announce progress; a full-viewport results announcement (plain *You win / You lose / Draw* + final tally) ends a fixed-length match, with **Play N More**, **Reset for Next Visitor** and **Dismiss** actions.
+- **Auto-play match:** the checkbox only *arms* it (with its own rounds selector next to the toggle, including Endless); pressing **START AUTOPLAY** officially begins the chained 3-2-1-SHOOT rounds. An arena `MATCH: X / N` badge and a round-aware countdown ("Round X of N") announce progress; a full-viewport results announcement (plain *You win / You lose / Draw* + final tally) ends a fixed-length match, with **Play N More**, **Reset for Next Visitor** (returns to the title page) and **Dismiss** actions.
 - **Per-round prediction reveal:** after each round resolves, the Last Round panel shows what the AI *expected* you to throw (highlighted when it read you right). It is revealed only after the round is over, so it can never be exploited against the AI's pre-locked move.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
 - **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the viewer dashboard a "Your Move Patterns" heatmap (chance of your next move given your previous move - the data the Pattern brain reads) plus the same Last 12 ribbon.
@@ -205,7 +205,7 @@ Notes:
 Edit `static/config.js` to change browser-side behaviour in one place, including:
 
 - **UI:** key mappings, move labels/emojis, result labels/headlines, `defaultInputMode`, `inputModeOrder`
-- **Game (new):** `matchEnabled`, `defaultMatchRounds` (`0` = endless play), `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `autoRetryDelayMs`, `revealDurationMs`, `historyRibbonLimit` (Last N ribbon on the player page)
+- **Game (new):** `matchEnabled`, `defaultMatchRounds` (`0` = endless play), `matchRoundOptions`, `streakCelebrationEvery`, `autoNextRoundDelayMs`, `autoRetryDelayMs`, `revealDurationMs`, `idleReturnToTitleMs` (inactivity timeout: after this long with no click/tap/keypress the player page returns to the title page; `0` = off), `historyRibbonLimit` (Last N ribbon on the player page)
 - **Sound (new):** `enabledByDefault`, `storageKey`, `volume`
 - **Camera:** gesture mapping, confidence/stability, gesture colours, `autoStartOnLoad`
 - **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
