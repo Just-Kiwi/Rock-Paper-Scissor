@@ -4,12 +4,12 @@
 export const APP_CONFIG = {
   storage: {
     sessionKey: 'rps_session_id',
-    // AI brain chosen by Person 2 on the dashboard; the player page follows it.
+    // AI brain chosen on the viewer dashboard; the player page follows it.
     brainKey: 'rps_ai_kind',
   },
 
   ui: {
-    // Keyboard shortcuts for moves (Person 1 / player page).
+    // Keyboard shortcuts for moves (player page).
     keyToMove: { '1': 'rock', '2': 'paper', '3': 'scissors' },
     moves: ['rock', 'paper', 'scissors'],
     emojis: { rock: '✊', paper: '✋', scissors: '✌️' },

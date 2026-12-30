@@ -3,8 +3,8 @@
 An AI that learns your habits while you play Rock-Paper-Scissors.
 
 This project includes:
-- **Player page (Person 1):** gamified arcade-style play screen (buttons / keyboard / camera), with score, streak, best-of-N match mode, round history, sound effects, and camera countdown/auto-lock.
-- **Prediction dashboard (Person 2):** live read-only gamified dashboard showing the model's next-move prediction and pattern signals (probabilities, habits, transition heatmap, recent rounds).
+- **Player page:** gamified arcade-style play screen (buttons / keyboard / camera), with score, streak, best-of-N match mode, round history, sound effects, and camera countdown/auto-lock.
+- **Prediction dashboard (viewer):** live read-only gamified dashboard showing the model's next-move prediction and pattern signals (probabilities, habits, transition heatmap, recent rounds).
 - **FastAPI backend + SQLite logging** (server-side AI/game state is the source of truth).
 - **Terminal CLI client**
 
@@ -76,17 +76,17 @@ Stop the server with `Ctrl+C`.
 After the server starts, open:
 
 - **Title page (hook):** `http://127.0.0.1:8000/` — what the game is, then **TAP TO PLAY** (works with a mouse tap or a touchscreen tap); every tap starts a fresh session, so the next visitor never inherits the last player's score or AI memory
-- **Player page (Person 1):** `http://127.0.0.1:8000/play` — the game itself; nothing starts or changes automatically
-- **Prediction dashboard (Person 2):** `http://127.0.0.1:8000/viewer?session=<SESSION_ID>` (second screen)
+- **Player page:** `http://127.0.0.1:8000/play` - the game itself; nothing starts or changes automatically
+- **Prediction dashboard (viewer):** `http://127.0.0.1:8000/viewer?session=<SESSION_ID>` (second screen)
 - **API docs (Swagger):** `http://127.0.0.1:8000/docs`
 - **Health check:** `http://127.0.0.1:8000/health`
 
-### Recommended 2-person demo flow
+### Recommended two-screen demo flow
 
-1. Person 1 opens the **Player page** (`/`) and starts playing.
-2. Person 1 opens the **Person 2 dashboard** from the "Two Players" panel on the Player page (the link includes the session ID).
-3. Person 2 opens that link in another tab/browser/device.
-4. Person 2 sees live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns, transition heatmap) and can **switch the AI brain** (Ensemble / Markov-1 / Random baseline) — the player page follows the new session automatically.
+1. Open the **Player page** (`/play`) and start playing.
+2. Open the **Viewer dashboard** from the "Two Players" panel on the Player page (the link includes the session ID).
+3. Open that link in another tab/browser/device (second screen).
+4. The viewer shows live prediction transparency (predicted **human next move**, confidence, probabilities, trusted strategy, habit patterns, transition heatmap) and can **switch the AI brain** (Ensemble / Markov-1 / Random baseline) - the player page follows the new session automatically.
 5. The AI's committed next move is **not** revealed on the viewer page (fair-play design).
 
 ## How to play (Player page)
@@ -126,7 +126,7 @@ Notes:
 - **Auto-play match:** the checkbox only *arms* it (with its own rounds selector next to the toggle, including Endless); pressing **START AUTOPLAY** officially begins the chained 3-2-1-SHOOT rounds. An arena `MATCH: X / N` badge and a round-aware countdown ("Round X of N") announce progress; a full-viewport results announcement (plain *You win / You lose / Draw* + final tally) ends a fixed-length match, with **Play N More**, **Reset for Next Visitor** and **Dismiss** actions.
 - **Per-round prediction reveal:** after each round resolves, the Last Round panel shows what the AI *expected* you to throw (highlighted when it read you right). It is revealed only after the round is over, so it can never be exploited against the AI's pre-locked move.
 - **Sound effects:** Web Audio tones for countdown/result events, with a mute toggle (saved in browser local storage).
-- **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the Person 2 dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
+- **Reference-style history:** a compact "Last 12" recent-rounds ribbon on the player page, and on the viewer dashboard a 3x3 Markov chain heatmap (human-move transitions) plus the same Last 12 ribbon.
 - **Last-round result:** win, loss and draw outcomes appear in the right-hand status panel, so the result never covers the webcam view.
 - **Fair-play indicator:** the player page shows that the AI move is locked before the round resolves, but it does **not** reveal the AI's committed move. Prediction details remain on the viewer dashboard.
 
@@ -159,7 +159,7 @@ python cli.py stats                     # totals for all players
 | `POST /api/sessions` | Create a new session. Body: `{"ai_kind":"ensemble"}` (optional). |
 | `POST /api/sessions/{id}/moves` | Play a round. Body: `{"move":"rock","source":"button"}` (`source`: `button`, `camera`, `terminal`). |
 | `GET /api/sessions/{id}?recent=10` | Session score, habits, recent rounds, and human move transitions (for visualisation). `recent` is optional (1-200). |
-| `GET /api/sessions/{id}/prediction` | Prediction transparency (Person 2): predicted **human** next move, confidence, probabilities, trusted strategy. Does **not** reveal the AI's committed next move. |
+| `GET /api/sessions/{id}/prediction` | Prediction transparency (viewer): predicted **human** next move, confidence, probabilities, trusted strategy. Does **not** reveal the AI's committed next move. |
 | `GET /api/stats` | Aggregate stats across players. |
 | `GET /api/export.csv` | Export all logged rounds as CSV. |
 | `GET /api/ai-kinds` | List available AI strategies. |
@@ -211,7 +211,7 @@ Edit `static/config.js` to change browser-side behaviour in one place, including
 - **Camera countdown (new):** `countdownEnabled`, `countdownSteps`, `countdownStepMs`, `shootHoldMs`, `recentGestureGraceMs`
 - **Camera model/assets:** MediaPipe vision bundle/wasm/model URLs, delegate, video constraints
 - **Camera overlay:** connector/landmark colours, line width, radius
-- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap), `recentRibbonLimit` (Last N ribbon), `brains` (the curated AI-brain options Person 2 can switch between)
+- **Viewer (new):** `pollIntervalMs`, `recentLimit` (how many recent rounds to fetch for the dashboard/heatmap), `recentRibbonLimit` (Last N ribbon), `brains` (the curated AI-brain options the viewer can switch between)
 
 Example: hand landmark connector thickness is controlled by:
 
@@ -243,9 +243,9 @@ rps/          Backend Python package (game/AI/API)
   game.py     session/game service and AI state
   main.py     FastAPI app and routes
 static/       Frontend web files (served by FastAPI)
-  index.html  player page (Person 1)
+  index.html  player page
   app.js      player page logic
-  viewer.html prediction dashboard (Person 2, includes the AI-brain selector)
+  viewer.html prediction dashboard (viewer, includes the AI-brain selector)
   viewer.js   viewer dashboard logic
   config.js   centralised frontend tuning config
   theme.css   shared neon theme for both pages

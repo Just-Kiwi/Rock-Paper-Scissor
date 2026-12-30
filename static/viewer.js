@@ -207,7 +207,7 @@
 
   function setText(id, value) { const el = $(id); if (el) el.textContent = String(value); }
 
-  // ---------- AI brain selector (Person 2 controls the model) ----------
+  // ---------- AI brain selector (the viewer controls the model) ----------
   function syncBrainSelect(kind) {
     const sel = $('aiBrain');
     if (!sel) return;

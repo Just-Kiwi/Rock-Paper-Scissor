@@ -306,7 +306,7 @@
           </div>
           <p id="resultDetail" class="text-[11px] text-slate-400 mt-1.5">Play a round to start the match.</p>
           <p id="predictionReveal" class="text-[11px] mt-1"></p>
-          <p class="text-[10px] text-slate-500 mt-1 border-t border-slate-800 pt-1">Fair play: AI commits before you throw. Predictions stay on Person 2 dashboard.</p>
+          <p class="text-[10px] text-slate-500 mt-1 border-t border-slate-800 pt-1">Fair play: AI commits before you throw. Predictions stay on the viewer dashboard.</p>
         </div>
 
         <div id="matchCard" class="glass-card rounded-2xl p-3 shrink-0">
@@ -341,11 +341,11 @@
         <div class="glass-card rounded-2xl px-3 py-2 shrink-0">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <h2 class="font-display text-xs font-bold tracking-widest text-cyan-300 uppercase">Two Players</h2>
-            <span class="text-[10px] font-mono text-slate-500">Person 2 transparency</span>
+            <span class="text-[10px] font-mono text-slate-500">Viewer transparency</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <a id="viewerLink" href="/viewer" target="_blank" rel="noopener" class="btn-neon btn-cyan px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide">Open dashboard</a>
-            <p class="text-[11px] text-slate-400 flex-1 min-w-[180px]">Person 2 sees what the AI predicts you will play next — never the AI's committed move. The AI brain is chosen on the dashboard.</p>
+            <p class="text-[11px] text-slate-400 flex-1 min-w-[180px]">The viewer dashboard shows what the AI predicts you will play next — never the AI's committed move. The AI brain is chosen there.</p>
           </div>
           <p class="text-[10px] text-slate-500 mt-1 border-t border-slate-800 pt-1">Session <code id="sidDev" class="text-slate-300">-</code> · <a href="/docs" target="_blank" rel="noopener" class="text-cyan-300 underline">API docs</a> · <a href="/api/export.csv" class="text-cyan-300 underline">CSV</a></p>
         </div>
@@ -359,7 +359,7 @@
       <p id="matchCompleteEyebrow" class="font-mono text-xs uppercase tracking-[0.3em] text-cyan-300 mb-3">10-ROUND MATCH COMPLETE</p>
       <h2 id="matchResultHeadline" class="font-display font-black text-4xl sm:text-6xl text-white mb-4">Draw</h2>
       <p id="matchFinalTally" class="text-base sm:text-xl text-slate-200 mb-2">You 0 - 0 AI · Ties 0</p>
-      <p id="matchFinalNote" class="text-xs sm:text-sm text-slate-400 mb-7">Person 2 can view prediction transparency on the dashboard.</p>
+      <p id="matchFinalNote" class="text-xs sm:text-sm text-slate-400 mb-7">Prediction transparency is on the viewer dashboard.</p>
       <div class="flex flex-wrap gap-3 justify-center">
         <button id="matchPlayAgain" type="button" class="btn-neon btn-cyan px-5 py-2.5 rounded-xl text-sm font-extrabold tracking-wide">Play 10 More</button>
         <button id="matchResetVisitor" type="button" class="btn-neon btn-dark px-5 py-2.5 rounded-xl text-sm font-semibold border-pink-400/50 text-pink-200 hover:border-pink-400/80">Reset for Next Visitor</button>

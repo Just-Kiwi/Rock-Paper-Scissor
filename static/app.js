@@ -392,7 +392,7 @@ import { APP_CONFIG } from './config.js';
     setText('matchCompleteEyebrow', `${ui.matchLength}-ROUND MATCH COMPLETE`);
     setText('matchResultHeadline', outcome);
     setText('matchFinalTally', `You ${humanWins} – ${aiWins} AI · Ties ${draws}`);
-    setText('matchFinalNote', `Best streak: ${ui.bestStreak}. Person 2 can view prediction transparency on the dashboard.`);
+    setText('matchFinalNote', `Best streak: ${ui.bestStreak}. Prediction transparency is on the viewer dashboard.`);
     updateAutoMatchUI();
     show('matchCompleteOverlay', true);
   }
@@ -1196,7 +1196,7 @@ import { APP_CONFIG } from './config.js';
       }
       $('resetMatch').addEventListener('click', () => { resetMatch(false); });
 
-      // Person 2 may start a new session (different AI brain) on the dashboard;
+      // The viewer may start a new session (different AI brain) on the dashboard;
       // adopt it when this page regains focus (plus a light poll as a fallback
       // so both sides stay in sync even if focus events are missed).
       const adoptExternalSession = async () => {
@@ -1211,7 +1211,7 @@ import { APP_CONFIG } from './config.js';
         updateLockBadge();
         try { await refresh(); } catch (e) { /* server may not know it yet */ }
         renderMatch();
-        toast('Person 2 switched the session — following it now.', 'good');
+        toast('Viewer switched the session — following it now.', 'good');
       };
       window.addEventListener('focus', () => { adoptExternalSession(); });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) adoptExternalSession(); });
